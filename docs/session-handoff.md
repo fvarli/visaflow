@@ -2841,3 +2841,49 @@ entry sits on top of it and changes no executable logic.
 
 No production slice is queued, and none should be inferred from any earlier *Next*. Each open
 decision above needs its own explicit authorisation.
+
+# Iteration 36 — Germany-first MVP launch audit
+
+### Development truth
+
+- Product baseline and implementation SHA: `4bef98990e37337aabb61cdd7497a28b809d189e`.
+  This iteration changes only this handoff. Germany remains verified at 27/27; Greece is
+  partially verified at 24/28.
+- Focused verification: 10 files / 465 tests. Full suite: 115 files / 2,177 tests.
+  TypeScript and production build passed via `pnpm build`. Format passed. Lint reported
+  118 warnings and zero errors.
+- Local Chrome smoke against the production build reached the dashboard after Germany
+  onboarding and dossier creation. Reloading the blank draft did not restore it, consistent
+  with the workspace's meaningful-content gate. Browser persistence of a populated dossier,
+  checklist review and export/import remain to be verified.
+
+### Decision truth
+
+[ADR-049b](./decisions.md#adr-049b) permits activation in principle and supports a mission-local
+employee widening alongside company owners and independent professionals. The accepted Kosmos
+checklists list the current tax plate in all three branches. The record still leaves Greek
+mandatory treatment undecided, and [ADR-054 rule 7](./decisions.md#adr-054) requires requiredness
+to follow the identity. Decide whether Greece can use the existing mandatory contract on that
+evidence or must defer activation. No Greek declaration was added. Germany's activation and
+migration entitlement remain scoped as before.
+
+### Release and MVP truth
+
+- Product main SHA above passed CI run [38478994803](https://github.com/fvarli/visaflow/actions/runs/38478994803),
+  including Verify. The handoff commit's exact run is discoverable by its own SHA in Actions.
+- `PRODUCT_READY_BUT_NOT_DEPLOYABLE`. Main triggers Verify and build. There is no configured
+  production deployment, GitHub Pages site, deployment record or GitHub environment found.
+  The app is client-side and uses browser history and IndexedDB. A launch needs a stable HTTPS
+  origin, SPA fallback, repeatable deployment and a tested rollback that preserves that origin.
+- Hosting and a production smoke with a populated Germany dossier are MVP blockers. Greece
+  activation, signature circular changes, Spain evidence and ADR-052d decision 8 can wait.
+
+### Next
+
+- **AUTHORIZED NEXT SLICE** — none queued. The selected Greek slice is held at the requiredness
+  decision. The Germany-first launch audit is complete.
+- **NOT AUTHORIZED** — provisioning or deploying to new hosting, changing Greek requiredness,
+  activating or widening Greece before that decision, and unrelated evidence or architecture work.
+- Start with this iteration and `.github/workflows/ci.yml`. After hosting is selected, verify
+  a synthetic Germany dossier from creation through occupation-specific checklist, reload,
+  JSON export/import and rollback on the production origin.
