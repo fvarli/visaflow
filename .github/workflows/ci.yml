@@ -6,10 +6,11 @@ on:
   pull_request:
     branches: [main]
 
-# Cancel superseded runs on the same ref; a stale result is not worth the minutes.
+# Cancel superseded pull-request runs; a stale result is not worth the minutes.
+# Never on main, where the run being cancelled could be halfway through a deploy.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -57,3 +58,68 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      # A real Chrome against the build that would be published, served with the
+      # headers it would be published with. Synthetic data, nothing leaves the
+      # runner.
+      - name: Browser smoke test
+        run: node scripts/smoke.mjs
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error
+          retention-days: 30
+
+  # Publishes exactly the files the gates above passed. Skipped until the owner
+  # has named the permanent address: dossiers belong to the origin that saved
+  # them, so there must never be a temporary public one. See docs/deployment.md.
+  deploy:
+    name: Deploy
+    needs: verify
+    if: github.event_name == 'push' && vars.PRODUCTION_ORIGIN != ''
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_ORIGIN }}
+    env:
+      ORIGIN: ${{ vars.PRODUCTION_ORIGIN }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: >-
+          npx --yes wrangler@4.176.2 deploy
+          --domain "${ORIGIN#https://}"
+          --tag "${GITHUB_SHA::12}"
+          --message "$GITHUB_SHA"
+
+      # The first deploy also creates the DNS record and certificate.
+      - name: Wait for this build to be live
+        run: |
+          for attempt in $(seq 30); do
+            if curl -fsS --max-time 10 "$ORIGIN/" | cmp -s - dist/index.html; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::$ORIGIN is not serving this build"
+          exit 1
+
+      - name: Production smoke test
+        run: node scripts/smoke.mjs --url "$ORIGIN"

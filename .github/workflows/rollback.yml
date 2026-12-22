@@ -1,0 +1,48 @@
+name: Rollback
+
+# Puts an earlier version back on the same address, so saved dossiers stay where
+# they are. Leave the version empty for the one before the current one.
+# See docs/deployment.md.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Worker version ID (empty = previous)
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-refs/heads/main
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    name: Roll back
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_ORIGIN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Roll back
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+          VERSION: ${{ inputs.version }}
+          ACTOR: ${{ github.actor }}
+        run: >-
+          npx --yes wrangler@4.176.2 rollback ${VERSION:+"$VERSION"}
+          --yes --message "Rolled back by $ACTOR"
+
+      - name: Production smoke test
+        env:
+          ORIGIN: ${{ vars.PRODUCTION_ORIGIN }}
+        run: node scripts/smoke.mjs --url "$ORIGIN"
