@@ -2,6 +2,14 @@
 
 This file provides context for AI assistants working on this codebase.
 
+## Start Here
+
+1. Read this file, then `docs/session-handoff.md` (current state, blockers, authorised next work).
+2. Follow `docs/ai-workflow.md` for reading, testing, Git and session-end rules.
+3. Open only the ADRs in `docs/decisions.md` that the task needs.
+
+`docs/session-handoff-archive.md` is history. Never read it in full or treat it as a task queue.
+
 ## Quick Commands
 
 ```bash
@@ -212,3 +220,7 @@ ESLint may show `react-refresh/only-export-components` warnings for route files 
 - `docs/json-schema.md` - JSON import/export format
 - `docs/roadmap.md` - Product phases
 - `docs/decisions.md` - Architectural decision records (ADRs)
+- `docs/session-handoff.md` - Current state, blockers and authorised next work
+- `docs/session-handoff-archive.md` - Historical iteration entries (append-only)
+- `docs/ai-workflow.md` - Working and token-efficiency protocol for AI agents
+- `docs/manual-qa.md` - Real-browser QA register

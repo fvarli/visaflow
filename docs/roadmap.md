@@ -165,7 +165,7 @@ process problem, best tackled once the workspace is worth filling with more coun
   mission evidence separate. Greece was unchanged at 19 of 28 and its resolved output did not move.
   Both figures moved several times afterwards, as the fidelity and occupational work retired asks no
   authority made and added ones it does. As of **2026-09-19** they are **Greece 24 of 28** and
-  **Germany 27 of 27** — current figures are maintained in the latest entry of
+  **Germany 27 of 27** — current figures are maintained in
   [session-handoff.md](./session-handoff.md), not in this phase narrative.
   Building it corrected the shared layer twice: `ID_CARD_COPY` and `PASSPORT_PREVIOUS` had no
   Common-level authority in the evidence checked, and a second destination is what demonstrated it

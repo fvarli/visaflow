@@ -766,3 +766,64 @@ expires"*, parallel to *"Passport expires"* directly above it. Both locales.
 **Harness note.** The first TR run reported the passport row missing because the check hardcoded a
 guess at the Turkish wording. It now reads the label from `timeline.json`, so the assertion cannot
 drift from the translation it is checking.
+
+---
+
+## Germany-first MVP smoke — real Chrome, production build (2026-12-22)
+
+Product code at `1a70576`, `vite preview`, headless Chrome through `scripts/qa-cdp.mjs`, Turkish UI,
+1280 px, synthetic data only. Each occupation started from an empty browser profile, and import ran
+in a **second** empty profile.
+
+| # | Step | `company_owner` | `employee` | `independent_professional` |
+|---|---|---|---|---|
+| 1–2 | Open, create a Germany dossier through `/welcome` | PASS | PASS | PASS |
+| 3 | Select status and occupation; saved to IndexedDB | PASS | PASS | PASS |
+| 4 | Populate applicant and passport | PASS | PASS | PASS |
+| 4 | Populate **trip dates** | **FAIL — P0** | not run | not run |
+| 5 | Checklist has this occupation's documents and omits the others' | PASS | PASS | PASS |
+| 6–7 | Reload on `/documents`: checklist and a changed status restored | PASS | PASS | PASS |
+| 7 | Open `/review/print` directly | PASS | PASS | PASS |
+| 8 | Export JSON | PASS | PASS | PASS |
+| 9 | Import the file into an empty profile (complete applicant) | PASS | PASS | PASS |
+| 10 | Checklist identical after import and reload | PASS | PASS | PASS |
+
+The P0 was also reproduced on new dossiers with the default destination (Greece) and no occupation,
+so it depends on neither. The trip step was then left out so the remaining steps could be measured. No third-party request was seen, and no
+console error apart from the crash.
+
+### OPEN — P0: the first trip date crashes `/trip`, permanently
+
+Create a dossier, open `/trip`, type an entry date. The page is replaced by React Router's
+"Unexpected Application Error": `Cannot read properties of undefined (reading 'length')`. Reproduced
+with real key events. The malformed trip is autosaved, so `/trip` still crashes after a reload;
+`/documents`, `/dashboard` and `/review` still open.
+
+`UPDATE_TRIP` in `DossierProvider.tsx` creates a missing trip as `action.payload as Trip`, a cast over
+a partial object with no `route`, `transportReservations` or `accommodationReservations`.
+`trip-model.ts` then reads `.length` on them. The cast dates from the first commit and is in v1.0.0
+and v1.1.0. Example and imported dossiers pass through the schema defaults, which is why QA based on
+them never hit it. `UPDATE_EMPLOYMENT`, `UPDATE_FINANCING` and `UPDATE_APPOINTMENT` use the same cast.
+A fix must also repair dossiers already stored in this state.
+
+### OPEN — P1: importing an unfinished export loses the applicant
+
+With a name and birth date but no nationality or passport, the export holds empty strings.
+`ApplicantSchema` rejects them, and `importPartial` drops the **whole** applicant with a "1 item could
+not be read" notice. By inspection, a trip missing its exit date or either required country would fail
+`ApplicationSchema` and drop the whole application; that case was not run. A backup made midway
+through preparation is therefore not a safe backup.
+
+### OPEN — P2/P3
+
+- **P2:** onboarding preselects Greece (`DEFAULT_DESTINATION_COUNTRY = 'GR'`), which does not fit a
+  Germany-first launch. This is a product decision.
+- **P2:** there is no route `errorElement` and no `*` route, so an unknown URL or a page exception
+  shows React Router's untranslated developer screen.
+- **P3:** re-export after import adds `employment.currency: "EUR"`, a schema default the reducer never
+  wrote. Apart from `exportedAt` it was the only difference.
+
+### Not tested here
+
+Trip, finance and sponsor entry on a new dossier; `farmer` and unclassified applicants; English;
+mobile widths; Firefox and Safari; anything on a real HTTPS origin.

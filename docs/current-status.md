@@ -6,7 +6,7 @@ Last updated: 2026-08-30 — post-v1.1.0 development
 > country-pack composition work, the second production pack (Germany) and the fidelity-audit phase,
 > so its figures — test counts, coverage, pack list, review statuses — describe the repository as it
 > stood on 2026-08-30 and are kept as written. For the current state and the active phase sequence,
-> read the **latest iteration entry in [session-handoff.md](./session-handoff.md)**; for the phase
+> read **[session-handoff.md](./session-handoff.md)**; for the phase
 > plan see [roadmap.md](./roadmap.md), and for architecture decisions [decisions.md](./decisions.md).
 
 Application version **1.1.0** (Phase 1 — Foundation shipped; Phase 2 — the saved-dossier workspace
