@@ -195,9 +195,18 @@ export async function launchChrome({
         while (exited === null && Date.now() < gone) await sleep(50)
         if (exited === null) child.kill('SIGKILL')
       }
-      // Chrome's helpers can still be writing for a moment after it exits.
-      if (removeProfile) {
-        rmSync(profileDir, { recursive: true, force: true, maxRetries: 10 })
+      if (!removeProfile) return
+      // Chrome's helpers can go on writing for a moment after it exits, longer on
+      // a busy machine. A leftover folder is worth a warning, never a failed run.
+      for (const until = Date.now() + 10_000; ; await sleep(250)) {
+        try {
+          rmSync(profileDir, { recursive: true, force: true })
+          return
+        } catch (err) {
+          if (Date.now() < until) continue
+          console.warn(`qa-cdp: could not remove ${profileDir}: ${err.message}`)
+          return
+        }
       }
     },
   }
