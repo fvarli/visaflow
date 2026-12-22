@@ -41,23 +41,30 @@ Never read the archive, `decisions.md` or `pnpm-lock.yaml` in full.
   A documentation-only change does not need it; CI still runs it.
 - Do not re-run a check that already passed on the same tree. Cite the SHA and the CI run instead.
 - Send output to a temporary file and show the exit status, the summary line and any failure context.
-- Run independent checks in parallel. Give every script a timeout and make it clean up after itself.
+- Run independent checks in parallel, with `--maxWorkers=3` on each Vitest shard: memory runs out before
+  processors do, and an overloaded run fails tests that are fine. Give every script a timeout and make it clean up after itself.
 - If CI cannot run, record the exact error and verify locally: relevant tests, `pnpm typecheck`,
   `pnpm format:check`, `pnpm lint`, `pnpm build`. Never report CI as passed when no run occurred.
 
 ## Browser checks
 
-- Use `scripts/qa-cdp.mjs` against `pnpm build && pnpm preview`. It drives the installed Chrome with
-  Node built-ins, so no extension, Playwright or new dependency is needed.
+- `node scripts/smoke.mjs` runs the whole launch matrix against `dist/` in about 40 seconds, and
+  against a live site with `--url`. Extend it rather than writing a throwaway script. It is built on
+  `scripts/qa-cdp.mjs`, which drives the installed Chrome with Node built-ins, so no extension,
+  Playwright or new dependency is needed.
 - Start from a **newly created** dossier as well as from example or imported data. Imported data has
   passed the Zod defaults; a dossier built by the reducer has not, and that difference hid a crash.
 - Use synthetic data only.
+- Run one test browser at a time and check `free -m` first. On the owner's machine `earlyoom` kills Chrome
+  when memory runs out: test pages die, and the owner's own tabs can go with them.
 
 ## Git
 
 - `main` is canonical. Never force-push, never reset away someone's work, never stage unrelated files.
-- Commit or push only with the owner's authorisation for that work. Use the repository's own Git
-  identity. No AI attribution, co-author trailers or assistant signatures of any kind.
+- Commits and pushes to `main` have standing authorisation (owner, 2026-12-22) for work the handoff
+  lists as authorised, once its gates pass. A push also deploys when `PRODUCTION_ORIGIN` is set, see
+  [deployment.md](./deployment.md). Anything else still needs the owner's word. Use the repository's
+  own Git identity. No AI attribution, co-author trailers or assistant signatures of any kind.
 - After a push, confirm the live remote SHA and the CI result for that exact SHA before calling the
   work closed.
 

@@ -99,8 +99,9 @@ After setup, verify:
 - [ ] `pnpm dev` starts server at http://localhost:5173
 - [ ] `pnpm lint` runs (warnings OK, errors not OK)
 - [ ] `pnpm typecheck` passes
-- [ ] `pnpm test` passes (see `docs/current-status.md` for the current count)
+- [ ] `pnpm test` passes
 - [ ] `pnpm build` completes successfully
+- [ ] `node scripts/smoke.mjs` ends with `SMOKE OK` (needs Chrome and a build)
 - [ ] "Load Example Data" works in browser
 
 ## Troubleshooting

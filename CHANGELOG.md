@@ -11,6 +11,31 @@ Notable changes to VisaFlow are documented here. The format is inspired by
 > application v1.1.0 the dossier schema is `1.1.0` and the storage format is `2`, and no two of the
 > four have ever moved together.
 
+## [Unreleased]
+
+### Fixed
+
+- **Typing the first trip date no longer breaks the Trip page.** In a dossier made with "Start a new
+  dossier", the first date replaced the page with an error that survived a reload. Dossiers already
+  saved in that state open normally again, with everything that was entered.
+- **An unfinished backup restores whole.** Importing a file whose applicant or trip was not complete
+  yet left that whole section out. Now only a value that cannot be read is left out, and it is counted.
+- **An edit made just before a reload or closing the tab is no longer lost silently.** The save status
+  says "Saving" until it really is saved, and until then the browser asks before leaving.
+- **One damaged saved dossier no longer hides the others or breaks every page.** It is listed as
+  unreadable, stays on the device, and can be downloaded as it is.
+- The dashboard no longer scrolls into empty space, stretches cards around nothing or squeezes the
+  trip and funding values out of sight.
+- Text on primary buttons has its intended contrast.
+- The appointment package is readable on a phone; its printed layout is unchanged.
+- Dates in the timeline and dashboard no longer land one day early or late depending on the time zone.
+- An unknown address or an unexpected failure shows a page in your language with a way back.
+
+### Changed
+
+- New dossiers suggest Germany first.
+- The published site sends a Content-Security-Policy that gives the page no way to send data anywhere.
+
 ## [1.1.0] - 2026-08-25
 
 The saved-dossier workspace. v1.0 kept everything in memory, so closing the tab cost you your work

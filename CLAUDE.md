@@ -21,6 +21,7 @@ pnpm test         # Run tests (Vitest)
 pnpm test:watch   # Run tests in watch mode
 pnpm build        # Production build
 pnpm format       # Format code with Prettier
+node scripts/smoke.mjs  # Drive ./dist in a real Chrome (after pnpm build)
 ```
 
 ## Project Overview
@@ -69,7 +70,9 @@ src/
 
 ### TypeScript
 - Strict mode enabled with `noUncheckedIndexedAccess`
-- Use Zod schemas for runtime validation and type inference
+- Use Zod schemas for runtime validation and type inference. Each has a `*DraftSchema`
+  twin: the strict one says *complete*, the draft one says *well-formed*. The open
+  dossier, storage and import use drafts — people save unfinished work
 - Use branded types for IDs (`ApplicantId`, `DocumentId`, etc.)
 - Avoid `any`; prefer `unknown` when type is truly unknown
 
@@ -224,3 +227,4 @@ ESLint may show `react-refresh/only-export-components` warnings for route files 
 - `docs/session-handoff-archive.md` - Historical iteration entries (append-only)
 - `docs/ai-workflow.md` - Working and token-efficiency protocol for AI agents
 - `docs/manual-qa.md` - Real-browser QA register
+- `docs/deployment.md` - Hosting, headers, deploy pipeline and rollback

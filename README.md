@@ -98,6 +98,7 @@ pnpm lint           # ESLint
 pnpm typecheck      # TypeScript (tsc -b)
 pnpm test           # Vitest
 pnpm build          # production build
+node scripts/smoke.mjs  # drive that build in a real Chrome
 pnpm format         # Prettier
 ```
 
@@ -145,8 +146,9 @@ Support for a country is **authored data**, not code. A pack declares its visa t
 requirements (with conditional logic like "required if employed"), preparation milestones, and
 honest source citations — requirements carry translation keys, never baked-in prose. VisaFlow
 does not scrape official sites or invent dates; an unverified pack says so plainly. See
-[docs/country-pack-guide.md](docs/country-pack-guide.md). Currently one production pack ships:
-Greece (Schengen short-stay tourism).
+[docs/country-pack-guide.md](docs/country-pack-guide.md). Two packs ship, both for short-stay
+tourism applications lodged in Türkiye: Germany, with every requirement verified against its official
+source, and Greece, partially verified.
 
 ## Validation engine
 
@@ -157,8 +159,7 @@ the exported JSON. Details in [docs/validation-engine.md](docs/validation-engine
 
 ## JSON format
 
-Import/export uses one documented JSON document with an explicit `schemaVersion` (currently
-`1.0.0`) and forward-compatible migration notes. See [docs/json-schema.md](docs/json-schema.md).
+Import/export uses one documented JSON document with an explicit `schemaVersion` and forward-compatible migration notes. See [docs/json-schema.md](docs/json-schema.md).
 
 ## Roadmap
 
@@ -167,11 +168,11 @@ VisaFlow is planned as product phases. In brief:
 - **Shipped in v1.0.0 (Phase 1 — Foundation)** — a complete single-application workspace: dossier,
   validation engine, timeline, dashboard, design system + playground, TR/EN i18n, JSON
   import/export, one country pack (Greece).
-- **Shipped in v1.1.0 (Phase 2 — Core Workspace, in progress)** — multiple saved dossiers: local
+- **Shipped in v1.1.0 (Phase 2 — Core Workspace)** — multiple saved dossiers: local
   persistence behind a repository port, rename, cross-tab safety, backup freshness, session-only
   mode, and a workspace home at `/dossiers`.
-- **Next (Phase 2, remaining)** — a richer dossier and timeline, and a printable appointment index.
-- **Future** — a country-pack ecosystem with verified sources, optional self-hosting, reviewer
+- **Now** — a Germany-first public launch.
+- **Future** — more country packs with verified sources, optional self-hosting, reviewer
   collaboration, and organizational (never predictive) AI assistance.
 
 The phased plan, the reasoning behind each phase, and the explicit non-goals are in

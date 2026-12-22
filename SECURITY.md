@@ -96,8 +96,8 @@ than on a timer. Alerts are reviewed and acted on by hand.
 - **All assets bundled locally** and served from the app's own origin
 - **One inline script**, in `index.html`: it applies the stored theme and language before first
   paint, reads only the two non-personal preference keys, and touches no dossier data. It is
-  called out here rather than described away, because it is the reason a `script-src 'self'`
-  Content-Security-Policy would need a hash or a nonce
-- **No Content-Security-Policy is currently shipped.** VisaFlow serves no user content and makes
-  no third-party requests, so there is nothing for one to constrain today — but the absence is a
-  gap, not a control, and it is recorded as one rather than claimed as a feature
+  called out here rather than described away, because the Content-Security-Policy has to allow it by
+  hash
+- **A Content-Security-Policy ships with the build**, in `public/_headers`: nothing loads from
+  elsewhere, and `connect-src 'none'` leaves the page no way to send data anywhere. It takes effect
+  on a host that reads that file. If you self-host on one that does not, set the same headers there

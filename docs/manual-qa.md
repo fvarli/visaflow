@@ -792,7 +792,7 @@ The P0 was also reproduced on new dossiers with the default destination (Greece)
 so it depends on neither. The trip step was then left out so the remaining steps could be measured. No third-party request was seen, and no
 console error apart from the crash.
 
-### OPEN — P0: the first trip date crashes `/trip`, permanently
+### FIXED (Iteration 38) — P0: the first trip date crashes `/trip`, permanently
 
 Create a dossier, open `/trip`, type an entry date. The page is replaced by React Router's
 "Unexpected Application Error": `Cannot read properties of undefined (reading 'length')`. Reproduced
@@ -806,7 +806,7 @@ and v1.1.0. Example and imported dossiers pass through the schema defaults, whic
 them never hit it. `UPDATE_EMPLOYMENT`, `UPDATE_FINANCING` and `UPDATE_APPOINTMENT` use the same cast.
 A fix must also repair dossiers already stored in this state.
 
-### OPEN — P1: importing an unfinished export loses the applicant
+### FIXED (Iteration 38) — P1: importing an unfinished export loses the applicant
 
 With a name and birth date but no nationality or passport, the export holds empty strings.
 `ApplicantSchema` rejects them, and `importPartial` drops the **whole** applicant with a "1 item could
@@ -814,7 +814,7 @@ not be read" notice. By inspection, a trip missing its exit date or either requi
 `ApplicationSchema` and drop the whole application; that case was not run. A backup made midway
 through preparation is therefore not a safe backup.
 
-### OPEN — P2/P3
+### FIXED (Iteration 38) — P2/P3
 
 - **P2:** onboarding preselects Greece (`DEFAULT_DESTINATION_COUNTRY = 'GR'`), which does not fit a
   Germany-first launch. This is a product decision.
@@ -827,3 +827,72 @@ through preparation is therefore not a safe backup.
 
 Trip, finance and sponsor entry on a new dossier; `farmer` and unclassified applicants; English;
 mobile widths; Firefox and Safari; anything on a real HTTPS origin.
+
+---
+
+## Launch QA — real Chrome, production build (Iteration 38)
+
+2026-12-22, headless Chrome, synthetic data only. **Not covered here: a real HTTPS origin**, which does
+not exist yet.
+
+### Self-verification
+
+`node scripts/smoke.mjs`: 57/57 at `61c3e93`. It covers `company_owner`, `employee` (English) and
+`independent_professional` (390 px) from an empty browser to an identical restored backup; the first
+trip date; reloading over an unsaved edit; unfinished, damaged and unreadable stored dossiers; error
+pages; headers, console errors and foreign requests.
+
+Once, outside the suite: each of the 135 fields in the example dossier was set to `null` in storage in
+turn, and six pages were opened each time. None crashed or showed `NaN` or `undefined`.
+
+### Independent QA
+
+A separate agent tested without seeing the fixes' reasoning: two full rounds, then a short re-check.
+
+| Finding | Result |
+|---|---|
+| P1: one damaged stored dossier hid the others | Fixed, confirmed on 13 damaged shapes |
+| P1: a salvaged import dropped more than the unreadable value | Fixed, confirmed |
+| P1: a stored document without a `code` broke every page | Fixed, confirmed on 12 kinds of damage |
+| P2: an edit made just before leaving was lost silently | Fixed, confirmed: the browser asked 36 of 36 times, and staying saved the edit 18 of 18. Never asked for saved or session-only work |
+| P2: the print page was unreadable at 390 px | Fixed, confirmed at 320 to 640 px; A4 still has two columns |
+| P2: dashboard layout; primary button contrast | Fixed, confirmed (4.94 light, 6.13 dark) |
+
+Also good: switching dossiers, two tabs editing one dossier (conflict dialog), deletion in another tab,
+the example dossier, English at 390 px, A4 print.
+
+### Open
+
+No P0 or P1.
+
+- **P2** The whole trip can be to another country than the dossier's without a warning.
+- **P2** An expired document still counts as ready, and the dashboard says "Preparing well" at 0%.
+- **P2** Timeline guidance: identity is "Ready" before it is started; without an appointment, the print
+  milestone counts from the trip; "Request employer documents" says start now when not applicable;
+  "Recommended window" can appear without a window.
+- **P2** Impossible dates (exit before entry, years 0002 or 9999) get no message at the field.
+- **P2** The import notice counts what was left out but does not name it.
+- **P3** Someone who is asked and still leaves may lose that edit (4 of 18). The save on the way out is best
+  effort, so nothing should promise that it is kept.
+- **P3** An impossible stored date shows "NaN gece".
+- **P3** An old import notice stays above a failed import, and the sidebar import dialog shows the
+  technical text "root: Expected a JSON object".
+- **P3** Removing a stop, transport or hotel does not ask first; browser Back leaves the Trip page.
+- **P3** The session-only page still says the work is saved; the phone header has no save status.
+- **P3** The Documents search shrinks at 1280 px; long unbroken names overflow.
+- **P3** Wording: mixed "sen" and "siz", page names, missing insurance called a "conflict", and "No
+  approved leave dates" has no link to fix it.
+- **Suspected, not reproduced:** with mixed funding, the Timeline and the checklist disagree about
+  sponsor letters.
+
+### Not tested
+
+The leave prompt during a two-tab conflict or when storage fails, real phones, Firefox, Safari, screen readers, full or blocked storage, the same field edited in two
+tabs, and printing with many sponsors or very long names.
+
+### Browser runs that time out on the owner's machine
+
+`earlyoom` kills Chrome first when memory and swap run low. That caused the random 30-second timeouts
+in this session's runs; it was confirmed from its log for the later ones. The harness now reports a
+dead page. Run one browser at a time and check `free -m` first, because it can close the owner's own
+tabs as well.

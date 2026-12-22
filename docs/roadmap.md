@@ -122,7 +122,17 @@ some time while this section still described it as open ([ADR-046]).
 
 ---
 
-## Phase 3 — Country Ecosystem  ·  *Next*
+## Launch — Germany first  ·  *Now*
+
+The next thing VisaFlow needs is users, not features. Germany's short-stay checklist is complete, so
+the order is: repair what breaks for someone starting an empty dossier (done 2026-12-22), publish at a
+permanent address, check the live site in a real browser, rehearse a rollback, release. Greece, a third
+country and everything below wait until that is done. Where it stands today is in
+[session-handoff.md](./session-handoff.md); how publishing works is in [deployment.md](./deployment.md).
+
+---
+
+## Phase 3 — Country Ecosystem  ·  *In progress, paused for launch*
 
 **Entry gate cleared 2026-08-28.** A provenance audit found the model already able to answer where a
 requirement comes from, distinguish source authority, and record review without implying endorsement
@@ -280,7 +290,7 @@ Explicitly **not** planned:
 ## Contributing
 
 See [CONTRIBUTING.md](../CONTRIBUTING.md) to propose or pick up roadmap work.
-Implementation status of the current phase is tracked in [current-status.md](./current-status.md).
+Current state is tracked in [session-handoff.md](./session-handoff.md).
 
 [ADR-016]: ./decisions.md
 [ADR-032]: ./decisions.md

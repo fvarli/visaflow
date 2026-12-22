@@ -19,9 +19,10 @@ and imports with no warning at all.
 
 **Every bump has added a *key*, never a value to an existing enum, and that is a rule rather than a
 coincidence.** An unknown key is dropped field by field. An unknown enum value fails the object it sits
-in — and `application` is parsed as one unit, so a value an older build does not recognise would take
-the destination country, visa type, appointment, trip and financing with it while the import still
-reported success (ADR-043, ADR-053).
+in. Builds up to 1.1.0 parse `application` as one unit, so a value they do not recognise takes the
+destination country, visa type, appointment, trip and financing with it while the import still reports
+success (ADR-043, ADR-053). Later builds lose only the entry or section holding it, but the older ones
+are still in use.
 
 Nothing is rewritten on disk, either. An older file is **parsed as it stands**; if you then export,
 the new file is written at the current version with whatever fields this build knows about. Import
@@ -345,11 +346,18 @@ replaces or merges into one you already have — and each top-level section is v
 | In the file | Result |
 |---|---|
 | a valid section | imported |
-| an invalid `applicant` or `application` | that section is left out; the rest still imports |
+| an **unfinished** section: blank names, no passport, one trip date, no trip countries | imported as it is |
+| an unreadable value in `applicant` or `application` | that value alone is left out; in a list (a visa, a route stop, a reservation), its entry |
+| …where a default would take its place, such as a currency turning into `EUR` | the part around it is left out instead: nothing is invented |
 | one invalid entry in `documents` / `sponsors` | that entry is left out; the others still import |
 | `documents` / `sponsors` present but not an array | the whole collection is left out |
 | a different `schemaVersion` | imported anyway, with a note |
-| nothing valid at all, or not JSON | refused, with the parse errors |
+| nothing valid at all, not JSON, or JSON that is not an object | refused, with the errors |
+
+**Unfinished is not invalid.** The tables above describe a *complete* dossier, and that is what the
+consistency checks hold you to. A file is only asked to be *readable*: people back up halfway through,
+and a blank name in a backup is a blank name, not damage. In the code these are two schemas side by
+side, `ApplicantSchema` and `ApplicantDraftSchema`, and import uses the second.
 
 Whenever anything is left out, the app says how many items it dropped, in your language, at the
 point you imported (ADR-041). Rescuing four of five documents from a file you can no longer edit

@@ -1,40 +1,40 @@
 # Session Handoff — Current State
 
-**Updated:** 2026-12-22 10:32 Europe/Istanbul (UTC+03:00), Iteration 37.
+**Updated:** 2026-12-22 14:45:26 Europe/Istanbul (UTC+03:00), Iteration 38.
 
 This file says what is true **now**. It is rewritten in place each session and kept under 300 lines.
 History is in [session-handoff-archive.md](./session-handoff-archive.md) (never read in full), the
 working rules in [ai-workflow.md](./ai-workflow.md), and decisions in [decisions.md](./decisions.md).
 
-## 1. Purpose and objective
+## 1. Purpose and stage
 
 VisaFlow is an open-source, privacy-first, client-only workspace for preparing a visa application.
 Personal data stays in the user's browser (IndexedDB) or in JSON files they export.
 
-**Current objective: get the Germany-first short-stay tourism checklist into reliable production
-use.** Greece improvements and further countries come after launch.
+**Objective:** the Germany-first short-stay tourism checklist in reliable production use. Greece
+improvements and further countries come after launch.
 
-**Stage: not launchable yet.** Germany's requirements are complete, but a crash on the trip page (B1)
-and the absence of any hosting (B3) both block launch.
+**Stage: ready to deploy, not launched.** The defects that blocked launch are fixed. Nothing is
+published, because the permanent address and the hosting account need the owner (section 6).
 
 ## 2. Baseline
 
 | Item | Value |
 |---|---|
 | Canonical branch | `main`; no other branches, open PRs or stashes |
-| Last product-code commit | `34dcabe` (everything after it is documentation) |
-| Baseline this session started from | `1a70576a2a13d29bd575d84be605d4c08143936f` |
-| CI on that baseline | run `50071196344`, success (format, lint, typecheck, tests, act check, build) |
-| Tests | 2177/2177 in 115 files, as recorded for the Iteration 36 audit; the CI run above is green |
-| Lint | 0 errors, 118 accepted warnings |
-| Local production build | PASS on 2026-12-22 |
+| Baseline this session started from | `e0d904f0dc9eb41db8e60693b343d73d34a6bc80`, CI run `51001261946` success |
+| Last product-code commit | `61c3e930749df730af04546d06b2989cf1af66cb` |
+| Tests | 2244/2244 in 120 files, 0 `act` warnings |
+| Lint | 0 errors, 147 accepted warnings |
+| Browser smoke | 57/57 checks on the production build (`node scripts/smoke.mjs`) |
+| CI on the last product-code commit | Run `51047971863`: success, browser smoke test included; deploy skipped (no address yet) |
 
-The commit carrying this file is documentation only. Get its SHA from `git log -1` and its CI result
-from `gh run list -c "$(git rev-parse HEAD)"`.
+A commit cannot contain its own SHA: take the current one from `git log -1`, and its CI result from
+`gh run list -c "$(git rev-parse HEAD)"`.
 
 | Version axis | Value |
 |---|---|
-| App | `1.1.0` (released 2026-08-25; tags `v1.0.0`, `v1.1.0`) |
+| App | `1.1.0` (released 2026-08-25; tags `v1.0.0`, `v1.1.0`). The changes since are under `[Unreleased]` in the changelog |
 | Dossier `schemaVersion` | `1.4.0`, reads 1.0.0–1.4.0 |
 | `STORAGE_FORMAT_VERSION` | `2` |
 | Germany `templateVersion` | `1.13.0`, 27/27 verified, `verified` |
@@ -57,25 +57,25 @@ Canonical map: [architecture.md](./architecture.md). Before authoring any requir
 
 ## 4. Germany MVP readiness
 
-**Verified in real Chrome on the production build**, with synthetic `company_owner`, `employee` and
-`independent_professional` dossiers: creation, occupation-specific checklist, IndexedDB persistence
-across reload, direct links to `/documents` and `/review/print`, export, and import into an empty
-profile with an identical checklist. Details, limits and untested areas:
-[manual-qa.md](./manual-qa.md#germany-first-mvp-smoke--real-chrome-production-build-2026-12-22).
+Requirements are complete. `company_owner`, `employee` and `independent_professional` pass from an
+empty browser to an identical restored backup, in Turkish and English, desktop and phone width.
+Results, and what was checked independently: [manual-qa.md](./manual-qa.md#launch-qa--real-chrome-production-build-iteration-38).
 
-### Open blockers and defects
+| Former blocker | State |
+|---|---|
+| **B1** first trip date crashed `/trip` | Fixed. The reducer starts every section from its schema defaults; damaged stored dossiers are repaired on load |
+| **B2** an unfinished backup lost whole sections | Fixed. Import and storage ask whether data is readable, not whether it is complete |
+| **D1** Greece preselected | Fixed: Germany first |
+| **D2** untranslated error pages | Fixed |
+| **D3** currency added by import | Fixed |
+| **B3** no hosting | Prepared; waits for the owner (section 6) |
 
-| ID | Severity | Item |
-|---|---|---|
-| **B1** | P0, blocks launch | Typing the first trip date in a newly created dossier crashes `/trip`. The malformed trip is autosaved, so the page stays broken after a reload. Cause: `UPDATE_TRIP` in `src/app/providers/DossierProvider.tsx` casts a partial payload to `Trip`, and `src/features/trip/trip-model.ts` reads `.length` on arrays that are missing. Present since v1.0.0. |
-| **B2** | P1, recommended before launch | Re-importing an export with an unfinished applicant drops the whole applicant. An unfinished trip would, by inspection, drop the whole application. Backups made midway are not safe. |
-| **B3** | blocks launch | No production hosting exists (section 6). |
-| D1 | P2, owner decision | Onboarding preselects Greece (`DEFAULT_DESTINATION_COUNTRY = 'GR'` in `src/features/onboarding/onboarding-model.ts`). |
-| D2 | P2 | No route `errorElement` and no `*` route: unknown URLs and page exceptions show an untranslated developer screen. |
-| D3 | P3 | Export → import adds the default `employment.currency: "EUR"`. |
+### Open defects
 
-B1 and D3 share one cause: the reducer creates sections without their schema defaults. The casts for
-employment, financing and appointment need the same review.
+No P0 or P1. The P2 and P3 list is in
+[manual-qa.md](./manual-qa.md#launch-qa--real-chrome-production-build-iteration-38). Most worth fixing
+first: no warning when the whole trip is to another country, expired documents counted as ready, and
+misleading timeline guidance.
 
 ## 5. Greece
 
@@ -88,71 +88,59 @@ Partially verified, 24/28, and usable as such. It is not a launch dependency. Un
 
 ## 6. Production deployment
 
-**Nothing is deployed and no target has been chosen.** On 2026-12-22 the repository had no hosting
-configuration, Dockerfile, deployment script or deployment workflow. GitHub showed no Pages site,
-deployment, environment, Actions secret or homepage URL. `main` has no branch protection.
+**Nothing is deployed.** No provider account, deployment ID or production URL exists, and rollback has
+not been rehearsed because there is nothing to roll back.
 
-What any host must provide:
+Ready in the repository and described in [deployment.md](./deployment.md):
 
-- **A permanent HTTPS origin, chosen before the first user.** IndexedDB belongs to the origin, so
-  changing domain later strands every saved dossier.
-- An SPA fallback serving `index.html` for every route, since the router uses browser history.
-- Static files from `dist/` only. Never expose `vite dev` or `vite preview`.
-- `no-cache` on `index.html`, long-lived caching on hashed `/assets/*`, and security headers. A CSP
-  must allow the inline theme script in `index.html` by hash.
-- A rollback that republishes an earlier build on the **same** origin.
-- No injected analytics or scripts, which would break the privacy promise.
+- `wrangler.jsonc`: Cloudflare Workers static assets, no server code, no recurring cost.
+- `public/_headers`: a strict Content-Security-Policy and cache rules.
+- `.github/workflows/ci.yml`: verify, then deploy the tested build, then smoke-test the live site.
+  The deploy job is skipped until `PRODUCTION_ORIGIN` exists. **It has never run against a real
+  host**, so treat the first run as a test.
+- `.github/workflows/rollback.yml`: puts an earlier version back at the same address.
 
-**Recommendation, not a decision:** a managed static host with SPA fallback, custom headers and
-one-step rollback, such as Cloudflare Pages or Netlify, on a domain the owner controls. GitHub Pages
-fits less well: it has no custom headers and no true SPA fallback, and without a custom domain it
-needs a base path. Confirm current host features before choosing.
+**Proposed address:** `https://visaflow.ferzendervarli.com`. The domain's DNS is on Cloudflare and that
+name was unused on 2026-12-22. The address cannot change later without stranding saved dossiers.
 
-**Owner decisions needed:** the host and account, the production domain, and whether a push to `main`
-deploys automatically or needs a manual approval.
+### Owner-only actions
+
+1. Confirm the permanent address.
+2. Create a Cloudflare API token from the **Edit Cloudflare Workers** template, for that account and zone.
+3. Run `gh secret set CLOUDFLARE_API_TOKEN`, `gh secret set CLOUDFLARE_ACCOUNT_ID` and
+   `gh variable set PRODUCTION_ORIGIN --body https://visaflow.ferzendervarli.com`.
+4. Keep Cloudflare Web Analytics from injecting its script on that hostname.
+
+Do not use the `firebase` login on the owner's machine: it belongs to another product.
 
 ## 7. Security and dependencies
 
-37 open Dependabot alerts on 2026-12-22. None was found to be a practical remote risk for the static
-production build.
+`react-router-dom`, `zod`, `vite` and `vitest` were updated for their advisories, with patched versions
+of affected transitive packages. `pnpm audit --prod` reports none. The full audit went from 58 to 2
+moderate, both `minimatch` inside ESLint, which is never shipped.
 
-| Class | Alerts | Assessment |
-|---|---|---|
-| Production runtime | 4 `react-router`, 1 `zod` | Three router alerts concern server features or `redirect()`, which the app does not use. The router ReDoS and the `zod` memory alert can only hang the user's own tab, through a crafted link or import file. Fixed in `react-router` 7.18.4 and `zod` 4.6.6. |
-| Network-exposed dev server | 1 critical `vite`, plus `vite` and `vitest` file-access and injection alerts | A risk to a developer who exposes the server, not to users. The Vite config sets no `host`. Never run with `--host`. Fixed in `vite` 8.1.7 and `vitest` 4.1.12. |
-| Build and test tools | `undici`, `cross-spawn`, `browserslist`, `postcss`, `source-map-js`, `minimatch`, `baseline-browser-mapping` | Not shipped to users. |
-
-Before launch, make one targeted update of `react-router-dom`, `zod`, `vite` and `vitest`, then run
-the full suite. A blanket upgrade is not needed.
+`main` has no branch protection. Turning it on is an owner decision, not a launch condition.
 
 ## 8. Next work
 
-### Authorised
+### Authorised, in this order
 
-Nothing beyond Iteration 37 has been authorised in detail. The owner has approved automated
-production deployment in principle, once a safe target and implementation exist.
+1. After the owner's actions, push or re-run CI on `main`. Watch the deploy and its live smoke test.
+2. Run the production QA in [manual-qa.md](./manual-qa.md) against the real address, headers included.
+3. Rehearse a rollback with a synthetic dossier saved, and confirm that it survives.
+4. If no P0 or P1 remains: version bump, release notes and tag. Only then call it launched.
 
-### Recommended next slice, for the owner to authorise
-
-1. **Fix B1.** Build missing sections from their schema defaults and repair stored malformed trips on
-   load. Add a regression test that starts from an *empty* dossier, not from the example.
-2. **Fix B2**, so that an unfinished dossier survives export and import. This touches the import
-   contract, so read [json-schema.md](./json-schema.md) and ADR-041 first.
-3. Apply the targeted dependency update in section 7.
-4. Turn the Germany smoke into a committed script on top of `scripts/qa-cdp.mjs` that takes the origin
-   as an argument, including trip, finance and sponsor entry, so it can also check production.
-
-Once the owner has made the section 6 decisions, a separate slice adds deployment, headers and a
-rehearsed rollback, then runs the same smoke on the production origin.
+Meanwhile, the open defects in section 4 can be fixed, highest severity first.
 
 ### Not authorised
 
-- Provisioning hosting, changing DNS or secrets, or deploying to production.
-- Activating or widening Greece, or changing any Greek requiredness.
-- Changing the requiredness of `EMPLOYER_SIGNATURE_CIRCULAR`.
+- Publishing at a temporary address, or anything with a recurring cost.
+- Activating or widening Greece, or changing any Greek requiredness, including
+  `EMPLOYER_SIGNATURE_CIRCULAR`.
 - Spain evidence retrieval or authoring.
 - ADR-052d decision 8 (composition-scoped evidence gaps).
-- Reopening ADR-049b or ADR-053b, or writing a new ADR without a real unresolved decision.
+- A backend, accounts, analytics or cloud storage of dossiers.
+- Reopening ADR-049b or ADR-053b, or a new ADR without a real unresolved decision.
 
 **GitHub Actions quota:** the owner reported it might be exhausted until 2027-01-01. Let CI run
 normally, record any quota error exactly, and do not investigate limits before that date.
@@ -162,12 +150,13 @@ normally, record any quota error exactly, and do not investigate limits before t
 | Task | Read |
 |---|---|
 | Any | `CLAUDE.md`, this file, `docs/ai-workflow.md` |
-| B1 | The `UPDATE_*` cases in `DossierProvider.tsx`, `src/domain/schemas/trip.schema.ts`, `trip-model.ts`, `src/components/trip/TripDatesStep.tsx` |
-| B2 | `importPartial` in `src/features/import-export/services/import.service.ts`, `applicant.schema.ts`, `trip.schema.ts` |
-| Browser smoke | The header of `scripts/qa-cdp.mjs`, the last section of `docs/manual-qa.md` |
-| Deployment | Section 6, `.github/workflows/ci.yml`, `src/app/router/routes.tsx`, `index.html` |
+| Deployment | `docs/deployment.md`, `.github/workflows/ci.yml` |
+| Browser checks | The header of `scripts/smoke.mjs`, the last section of `docs/manual-qa.md` |
+| Import or stored data | `docs/json-schema.md`, `src/domain/schemas/renderable.ts`, `src/features/workspace/migrations.ts` |
 
 ## 10. Last session
 
-Iteration 37, 2026-12-22. Compacted the handoff, added the AI working protocol, ran the Germany flow
-in real Chrome, and found B1 and B2. Documentation only; no product code changed.
+Iteration 38, 2026-12-22. Fixed the launch blockers and the serious findings of an independent browser
+QA, patched dependencies, added a repeatable browser test, and prepared hosting. Token use: focused
+excerpts, sharded tests and logs kept in files worked; the main waste was repeated builds and browser
+runs, and time lost to test pages the memory watchdog had killed (see ai-workflow.md, Browser checks).

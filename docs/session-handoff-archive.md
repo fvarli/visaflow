@@ -53,6 +53,7 @@ markers is the former `session-handoff.md` as it stood at `1a70576`, byte for by
 | 35 | — | The tax plate's subject follows the occupation |
 | 36 | — | Germany-first MVP launch audit |
 | 37 | 2026-12-22 | Handoff compaction and Germany-first MVP readiness |
+| 38 | 2026-12-22 | Launch blockers fixed, hosting prepared |
 
 <!-- ARCHIVE BEGIN: verbatim session-handoff.md @ 1a70576 -->
 # Session Handoff Guide
@@ -2964,3 +2965,21 @@ migration entitlement remain scoped as before.
   **and** the trip crash blocks launch.
 - Triaged 37 open Dependabot alerts: 32 development, 5 runtime, no runtime alert found to be a
   practical remote risk for a static client-only build.
+
+# Iteration 38 — Launch blockers fixed, hosting prepared
+
+2026-12-22. Baseline `e0d904f`; last product-code commit `61c3e93`.
+
+- Fixed B1 (the first trip date) and B2 (unfinished backups) at their causes: the reducer starts
+  sections from schema defaults, and storage and import ask whether data is readable, not complete.
+- Fixed what two rounds of independent browser QA found: damaged dossiers hiding others, whole sections
+  lost in a salvaged import, a stored document without a code breaking every page, dashboard layout,
+  button contrast and the print page on a phone.
+- CI run `51040190742` on `5256ca9` failed the smoke test: an edit made in the same instant as a reload
+  was lost. Storage cannot be guaranteed to finish during unload, so the browser now asks first.
+  Session-only work is still never prompted about, as ADR-039 decided.
+- Updated `react-router-dom`, `zod`, `vite` and `vitest`; the audit went from 58 to 2, neither shipped.
+- Added `scripts/smoke.mjs` to CI, and prepared Cloudflare hosting with deploy and rollback workflows.
+  Neither has run: the address, account and token need the owner. **Not launched.**
+- Random 30-second browser timeouts were the machine's `earlyoom` watchdog killing Chrome.
+- Results: [manual-qa.md](./manual-qa.md#launch-qa--real-chrome-production-build-iteration-38).
