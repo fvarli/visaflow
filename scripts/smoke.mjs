@@ -45,7 +45,9 @@ function parseHeaders(file) {
     if (line.startsWith('/')) rules.push([line.trim(), []])
     else if (line.trim()) {
       const at = line.indexOf(':')
-      rules.at(-1)[1].push([line.slice(0, at).trim(), line.slice(at + 1).trim()])
+      rules
+        .at(-1)[1]
+        .push([line.slice(0, at).trim(), line.slice(at + 1).trim()])
     }
   }
   return rules
@@ -59,11 +61,17 @@ async function serve(dist) {
     if (!existsSync(file) || !statSync(file).isFile()) {
       file = join(dist, 'index.html')
     }
-    res.setHeader('Content-Type', TYPES[extname(file)] ?? 'application/octet-stream')
+    res.setHeader(
+      'Content-Type',
+      TYPES[extname(file)] ?? 'application/octet-stream'
+    )
     res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate')
     for (const [pattern, headers] of rules) {
       const prefix = pattern.replace(/\*$/, '')
-      if (pattern === path || (pattern.endsWith('*') && path.startsWith(prefix))) {
+      if (
+        pattern === path ||
+        (pattern.endsWith('*') && path.startsWith(prefix))
+      ) {
         for (const [name, value] of headers) res.setHeader(name, value)
       }
     }
@@ -80,9 +88,11 @@ function translator(locale) {
   return (key) => {
     const [ns, path] = key.split(':')
     cache[ns] ??= JSON.parse(
-      readFileSync(join(root, `src/i18n/locales/${locale}/${ns}.json`), 'utf8'),
+      readFileSync(join(root, `src/i18n/locales/${locale}/${ns}.json`), 'utf8')
     )
-    const value = path.split('.').reduce((node, part) => node?.[part], cache[ns])
+    const value = path
+      .split('.')
+      .reduce((node, part) => node?.[part], cache[ns])
     if (typeof value !== 'string') throw new Error(`No text for ${key}`)
     return value
   }
@@ -99,13 +109,13 @@ function installHelpers() {
     button: (text) =>
       last(
         [...document.querySelectorAll('button, a')].filter(
-          (el) => visible(el) && !el.disabled && label(el) === text,
-        ),
+          (el) => visible(el) && !el.disabled && label(el) === text
+        )
       ),
     field: (text) => {
       const scope = document.querySelector('[role=dialog]') ?? document
       const found = [...scope.querySelectorAll('label')].find(
-        (el) => visible(el) && el.firstChild?.textContent.trim() === text,
+        (el) => visible(el) && el.firstChild?.textContent.trim() === text
       )
       return found && document.getElementById(found.htmlFor)
     },
@@ -126,7 +136,7 @@ function installHelpers() {
     },
     option: (text) =>
       [...document.querySelectorAll('[role=option]')].find(
-        (el) => label(el) === text,
+        (el) => label(el) === text
       ),
   }
 }
@@ -146,7 +156,10 @@ async function open(browser, origin, { locale = 'tr', viewport } = {}) {
   const helpers = await page.addInitScript(installHelpers)
   await page.reload(`${origin}/welcome`)
   if (locale !== 'tr') {
-    await page.evaluate((l) => localStorage.setItem('visaflow-locale', l), locale)
+    await page.evaluate(
+      (l) => localStorage.setItem('visaflow-locale', l),
+      locale
+    )
     await page.reload()
   }
 
@@ -157,9 +170,14 @@ async function open(browser, origin, { locale = 'tr', viewport } = {}) {
       if (await page.evaluate(fn, ...rest)) return
       if (Date.now() > deadline) {
         const text = await page.evaluate(() =>
-          (document.querySelector('main') ?? document.body).innerText.slice(0, 400),
+          (document.querySelector('main') ?? document.body).innerText.slice(
+            0,
+            400
+          )
         )
-        throw new Error(`Never appeared: ${what}. On screen: ${JSON.stringify(text)}`)
+        throw new Error(
+          `Never appeared: ${what}. On screen: ${JSON.stringify(text)}`
+        )
       }
       await new Promise((r) => setTimeout(r, 50))
     }
@@ -180,7 +198,7 @@ async function open(browser, origin, { locale = 'tr', viewport } = {}) {
       await page.evaluate(
         (x, v) => window.__qa.type(window.__qa.field(x), v),
         t(key),
-        value,
+        value
       )
       await page.settle(40)
     },
@@ -189,26 +207,38 @@ async function open(browser, origin, { locale = 'tr', viewport } = {}) {
       await wait(`#${id}`, (x) => Boolean(document.getElementById(x)), id)
       await page.evaluate(
         (x) => window.__qa.key(document.getElementById(x), 'Enter'),
-        id,
+        id
       )
       await wait(`option ${key}`, (x) => Boolean(window.__qa.option(x)), t(key))
       await page.evaluate(
         (x) => window.__qa.key(window.__qa.option(x), 'Enter'),
-        t(key),
+        t(key)
       )
       await page.settle(80)
     },
     async country(id, key) {
       await wait(`#${id}`, (x) => Boolean(document.getElementById(x)), id)
       await page.evaluate((x) => document.getElementById(x).click(), id)
-      await wait(`country ${key}`, (x) => Boolean(window.__qa.option(x)), t(key))
+      await wait(
+        `country ${key}`,
+        (x) => Boolean(window.__qa.option(x)),
+        t(key)
+      )
       await page.evaluate((x) => window.__qa.option(x).click(), t(key))
       await page.settle(80)
     },
     /** The wizards read `?step=` when they open, so always arrive from outside. */
     async go(path) {
       await page.goto('/notes', { settleMs: 30 })
+      await wait('the Notes page', isNotes, t('notes:title'), true)
       await page.goto(path, { settleMs: 100 })
+      // The old page stays up until the new one has loaded, heading and all.
+      await wait(
+        `a page other than Notes at ${path}`,
+        isNotes,
+        t('notes:title'),
+        false
+      )
       await ui.heading()
     },
     /**
@@ -218,7 +248,7 @@ async function open(browser, origin, { locale = 'tr', viewport } = {}) {
     async heading() {
       const find = () =>
         document.querySelector(
-          location.pathname === '/review/print' ? 'h1, a[href="/review"]' : 'h1',
+          location.pathname === '/review/print' ? 'h1, a[href="/review"]' : 'h1'
         )?.textContent ?? ''
       await wait('a page heading', find)
       return page.evaluate(find)
@@ -240,11 +270,15 @@ async function open(browser, origin, { locale = 'tr', viewport } = {}) {
       return page.evaluate(() => window.__file)
     },
     async import(json) {
-      await wait('file input', () => Boolean(document.querySelector('input[type=file]')))
+      await wait('file input', () =>
+        Boolean(document.querySelector('input[type=file]'))
+      )
       await page.evaluate((content) => {
         const input = document.querySelector('input[type=file]')
         const files = new DataTransfer()
-        files.items.add(new File([content], 'backup.json', { type: 'application/json' }))
+        files.items.add(
+          new File([content], 'backup.json', { type: 'application/json' })
+        )
         input.files = files.files
         input.dispatchEvent(new Event('change', { bubbles: true }))
       }, json)
@@ -265,6 +299,9 @@ async function open(browser, origin, { locale = 'tr', viewport } = {}) {
   return ui
 }
 
+const isNotes = (title, expected) =>
+  (document.querySelector('h1')?.textContent === title) === expected
+
 async function createDossier(ui) {
   await ui.click('onboarding:welcome.getStarted')
   await ui.click('onboarding:actions.continue')
@@ -277,9 +314,20 @@ const AUTOSAVED = 1500
 const SETTINGS = '/settings?section=importExport'
 
 const ROUTES = [
-  '/dashboard', '/applicant', '/trip', '/employment', '/finance', '/sponsors',
-  '/documents', '/timeline', '/consistency-checks', '/review', '/notes',
-  '/dossiers', '/settings', '/review/print',
+  '/dashboard',
+  '/applicant',
+  '/trip',
+  '/employment',
+  '/finance',
+  '/sponsors',
+  '/documents',
+  '/timeline',
+  '/consistency-checks',
+  '/review',
+  '/notes',
+  '/dossiers',
+  '/settings',
+  '/review/print',
 ]
 
 /** Every route by its own address: a full load each, so storage is re-read. */
@@ -291,7 +339,8 @@ async function sweep(ui) {
     await ui.page.reload(ui.origin + route, { waitUntilIdleMs: 50 })
     const heading = await ui.heading()
     const text = await ui.page.evaluate(() => document.body.innerText)
-    if (heading === crash || /undefined|NaN|Invalid Date/.test(text)) bad.push(route)
+    if (heading === crash || /undefined|NaN|Invalid Date/.test(text))
+      bad.push(route)
   }
   return bad.length === 0 || `broken: ${bad.join(', ')}`
 }
@@ -319,7 +368,7 @@ function sameBackup(a, b) {
 function quiet(ui) {
   const { console: logged, page: thrown } = ui.page.errors
   const foreign = ui.requests.filter(
-    (url) => !url.startsWith(ui.origin) && !/^(data|blob|about):/.test(url),
+    (url) => !url.startsWith(ui.origin) && !/^(data|blob|about):/.test(url)
   )
   const all = [...logged, ...thrown, ...foreign]
   return all.length === 0 || all.slice(0, 3).join(' | ')
@@ -330,7 +379,11 @@ function quiet(ui) {
 const OCCUPATIONS = {
   company_owner: { status: 'self_employed', source: 'self' },
   employee: { status: 'employed', source: 'mixed', locale: 'en' },
-  independent_professional: { status: 'self_employed', source: 'self', viewport: [390, 844] },
+  independent_professional: {
+    status: 'self_employed',
+    source: 'self',
+    viewport: [390, 844],
+  },
 }
 
 const journey = (occupation) => async (browser, origin, list, shot) => {
@@ -381,16 +434,25 @@ const journey = (occupation) => async (browser, origin, list, shot) => {
     await ui.click('sponsors:empty.action')
     await ui.fill('sponsors:fields.firstName', 'Test')
     await ui.fill('sponsors:fields.lastName', 'Sponsor')
-    await ui.choose('sponsor-relationship', 'visa-domain:sponsorRelationship.parent')
+    await ui.choose(
+      'sponsor-relationship',
+      'visa-domain:sponsorRelationship.parent'
+    )
   }
 
   await ui.go('/documents')
   const before = await ui.text()
   await ui.go('/employment')
   await ui.choose('employment-status', `visa-domain:employmentStatus.${status}`)
-  await ui.choose('employment-occupation', `visa-domain:occupationCode.${occupation}`)
+  await ui.choose(
+    'employment-occupation',
+    `visa-domain:occupationCode.${occupation}`
+  )
   await ui.go('/documents')
-  await check('the checklist follows the occupation', async () => (await ui.text()) !== before)
+  await check(
+    'the checklist follows the occupation',
+    async () => (await ui.text()) !== before
+  )
 
   await ui.page.evaluate(() => {
     document.querySelector('main h3 button').click()
@@ -403,23 +465,44 @@ const journey = (occupation) => async (browser, origin, list, shot) => {
   await check('everything entered is in the backup', () => {
     const { trip, employment, financing } = saved.application
     const facts = [
-      saved.application.destinationCountry, saved.applicant.lastName,
-      saved.applicant.passport.expiryDate, trip.entryDate, trip.exitDate,
-      trip.route[0]?.country, trip.transportReservations[0]?.arrivalCity,
-      trip.accommodationReservations[0]?.name, employment.employmentStatus,
-      employment.occupationCode, financing.source, financing.bankName,
-      saved.sponsors.length, saved.documents.filter((d) => d.status === 'ready').length,
+      saved.application.destinationCountry,
+      saved.applicant.lastName,
+      saved.applicant.passport.expiryDate,
+      trip.entryDate,
+      trip.exitDate,
+      trip.route[0]?.country,
+      trip.transportReservations[0]?.arrivalCity,
+      trip.accommodationReservations[0]?.name,
+      employment.employmentStatus,
+      employment.occupationCode,
+      financing.source,
+      financing.bankName,
+      saved.sponsors.length,
+      saved.documents.filter((d) => d.status === 'ready').length,
     ].join()
     const expected = [
-      'DE', 'Applicant', '2034-12-31', '2027-05-01', '2027-05-08', 'DE', 'Berlin',
-      'Test Hotel', status, occupation, source, 'Test Bank',
-      source === 'mixed' ? 1 : 0, 1,
+      'DE',
+      'Applicant',
+      '2034-12-31',
+      '2027-05-01',
+      '2027-05-08',
+      'DE',
+      'Berlin',
+      'Test Hotel',
+      status,
+      occupation,
+      source,
+      'Test Bank',
+      source === 'mixed' ? 1 : 0,
+      1,
     ].join()
     return facts === expected || `${facts} ≠ ${expected}`
   })
 
   await ui.reload()
-  await check('a reload loses nothing', async () => sameBackup(file, await ui.exported()))
+  await check('a reload loses nothing', async () =>
+    sameBackup(file, await ui.exported())
+  )
   await check('every address opens directly', () => sweep(ui))
   await ui.page.reload(`${origin}/documents`)
   await ui.heading()
@@ -430,15 +513,66 @@ const journey = (occupation) => async (browser, origin, list, shot) => {
   await other.import(file)
   await other.reload()
   await check('an empty profile restores the same dossier', async () =>
-    sameBackup(file, await other.exported()))
+    sameBackup(file, await other.exported())
+  )
   await other.go('/documents')
-  await check('…with the same checklist', async () => (await other.text()) === checklist)
+  await check('…with the same checklist', async () => {
+    const [mine, theirs] = [checklist, await other.text()].map((text) =>
+      text.split('\n')
+    )
+    const at = mine.findIndex((line, index) => line !== theirs[index])
+    return (
+      (at < 0 && mine.length === theirs.length) ||
+      `"${mine[at]}" ≠ "${theirs[at]}"`
+    )
+  })
   await check('no console error, no foreign request', () => {
     const first = quiet(ui)
     return first === true ? quiet(other) : first
   })
-  await check('nothing scrolls sideways', () =>
-    ui.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+  await ui.go('/dashboard')
+  await check('the page stays put: only the content scrolls', () =>
+    ui.page.evaluate(() => {
+      const { scrollWidth, scrollHeight } = document.documentElement
+      const size = `${scrollWidth}x${scrollHeight}`
+      const fits =
+        scrollWidth <= window.innerWidth && scrollHeight <= window.innerHeight
+      return fits || `the document is ${size}`
+    })
+  )
+  await check(
+    'the dashboard fits a 1024px window without blank cards',
+    async () => {
+      if (!viewport) await ui.page.setViewport(1024, 900)
+      await ui.page.settle(800)
+      return ui.page.evaluate(() => {
+        const main = document.querySelector('main')
+        const sideways = main.scrollWidth - main.clientWidth
+        const blank = [
+          ...main.querySelectorAll('.flex-col > [data-slot=card]'),
+        ].map((card) =>
+          Math.round(
+            card.getBoundingClientRect().bottom -
+              card.lastElementChild.getBoundingClientRect().bottom
+          )
+        )
+        return (
+          (sideways <= 0 && blank.length > 0 && Math.max(...blank) < 60) ||
+          `sideways: ${sideways}, blank: ${blank}`
+        )
+      })
+    }
+  )
+  await check('the trip card has room for its values', () =>
+    ui.page.evaluate(() => {
+      const widths = [
+        ...document.querySelectorAll('[data-slot=data-list-item] dd'),
+      ].map((value) => Math.round(value.getBoundingClientRect().width))
+      return (
+        (widths.length > 0 && Math.min(...widths) >= 100) || `widths: ${widths}`
+      )
+    })
+  )
   await other.close()
   await ui.close()
 }
@@ -456,18 +590,76 @@ const SCENARIOS = {
     await shot(ui, 'first-date')
     await check('the Trip page survives its first date', async () => {
       const value = await ui.page.evaluate(
-        (x) => window.__qa.field(x)?.value ?? document.body.innerText.slice(0, 120),
-        ui.t('trip:dates.entryDate'),
+        (x) =>
+          window.__qa.field(x)?.value ?? document.body.innerText.slice(0, 120),
+        ui.t('trip:dates.entryDate')
       )
       return value === '2027-05-01' || value
+    })
+    await ui.fill('trip:dates.exitDate', '2027-05-08')
+    await ui.page.reload()
+    await check('an edit survives a reload in the same instant', async () => {
+      await ui.page.settle(500)
+      const value = await ui.page.evaluate(
+        (x) => window.__qa.field(x)?.value,
+        ui.t('trip:dates.exitDate')
+      )
+      return value === '2027-05-08' || `exit date is "${value}"`
     })
     await ui.reload()
     await check('and is still there after a reload', async () => {
       await ui.page.settle(500)
       return ui.page.evaluate(
         (x) => window.__qa.field(x)?.value === '2027-05-01',
-        ui.t('trip:dates.entryDate'),
+        ui.t('trip:dates.entryDate')
       )
+    })
+    await check('no console error, no foreign request', () => quiet(ui))
+    await ui.close()
+  },
+
+  /** One record holding the wrong kind of value, beside a good one. */
+  'unreadable-record': async (browser, origin, { check }) => {
+    const ui = await open(browser, origin, { locale: 'en' })
+    await createDossier(ui)
+    await ui.go('/applicant')
+    await ui.fill('applicant:fields.lastName', 'Applicant')
+    await ui.page.settle(AUTOSAVED)
+    await ui.page.evaluate(
+      () =>
+        new Promise((done, fail) => {
+          const opening = indexedDB.open('visaflow')
+          opening.onerror = () => fail(opening.error)
+          opening.onsuccess = () => {
+            const tx = opening.result.transaction('dossiers', 'readwrite')
+            const store = tx.objectStore('dossiers')
+            const all = store.getAll()
+            all.onsuccess = () => {
+              for (const [index, damage] of [
+                { documents: {} },
+                { documents: [null] },
+                { sponsors: {} },
+              ].entries()) {
+                const copy = structuredClone(all.result[0])
+                copy.id = `damaged-${index}`
+                Object.assign(copy.payload, damage)
+                store.put(copy)
+              }
+            }
+            tx.oncomplete = () => {
+              opening.result.close()
+              done(true)
+            }
+          }
+        })
+    )
+    await ui.page.reload()
+    await check('every page still opens the good dossier', () => sweep(ui))
+    await ui.go('/dossiers')
+    await check('the damaged ones are listed, not hidden', async () => {
+      const found =
+        (await ui.text()).split(ui.t('workspace:card.unreadable')).length - 1
+      return found === 3 || `${found} listed`
     })
     await check('no console error, no foreign request', () => quiet(ui))
     await ui.close()
@@ -499,13 +691,16 @@ const SCENARIOS = {
               done(true)
             }
           }
-        }),
+        })
     )
     await ui.page.reload()
     await check('every page opens it', () => sweep(ui))
     await check('nothing recorded was dropped', async () => {
       const { applicant, application } = JSON.parse(await ui.exported())
-      return applicant.lastName === 'Applicant' && application.trip.entryDate === '2027-05-01'
+      return (
+        applicant.lastName === 'Applicant' &&
+        application.trip.entryDate === '2027-05-01'
+      )
     })
     await check('no console error, no foreign request', () => quiet(ui))
     await ui.close()
@@ -527,7 +722,8 @@ const SCENARIOS = {
     await other.import(file)
     await other.reload()
     await check('an unfinished backup restores whole', async () =>
-      sameBackup(file, await other.exported()))
+      sameBackup(file, await other.exported())
+    )
     await check('no console error, no foreign request', () => quiet(other))
     await other.close()
     await ui.close()
@@ -536,34 +732,49 @@ const SCENARIOS = {
   site: async (browser, origin, { check }, shot) => {
     const ui = await open(browser, origin, { viewport: [390, 844] })
     await ui.page.reload(`${origin}/no-such-page`)
-    await check('an unknown address says so', async () =>
-      (await ui.heading()) === ui.t('common:errorPages.notFound.title'))
+    await check(
+      'an unknown address says so',
+      async () =>
+        (await ui.heading()) === ui.t('common:errorPages.notFound.title')
+    )
     await shot(ui, 'not-found')
     await check('no console error, no foreign request', () => quiet(ui))
     await ui.close()
 
     const page = await fetch(`${origin}/trip`)
     const html = await page.text()
-    await check('a deep link is answered with the app', () =>
-      page.status === 200 && html.includes('id="root"'))
+    await check(
+      'a deep link is answered with the app',
+      () => page.status === 200 && html.includes('id="root"')
+    )
     for (const name of [
-      'content-security-policy', 'x-content-type-options', 'x-frame-options',
-      'referrer-policy', 'permissions-policy', 'strict-transport-security',
+      'content-security-policy',
+      'x-content-type-options',
+      'x-frame-options',
+      'referrer-policy',
+      'permissions-policy',
+      'strict-transport-security',
     ]) {
       await check(`header ${name}`, () => page.headers.has(name))
     }
     await check('the page itself is never cached', () =>
-      /max-age=0|no-cache/.test(page.headers.get('cache-control') ?? ''))
-    const asset = await fetch(new URL(/src="(\/assets\/[^"]+)"/.exec(html)[1], origin))
+      /max-age=0|no-cache/.test(page.headers.get('cache-control') ?? '')
+    )
+    const asset = await fetch(
+      new URL(/src="(\/assets\/[^"]+)"/.exec(html)[1], origin)
+    )
     await check('hashed files are cached for good', () =>
-      /immutable/.test(asset.headers.get('cache-control') ?? ''))
+      /immutable/.test(asset.headers.get('cache-control') ?? '')
+    )
   },
 }
 
 // ------------------------------------------------------------------------- run
 
 const names = option('only')?.split(',') ?? Object.keys(SCENARIOS)
-const local = option('url') ? null : await serve(resolve(option('dist') ?? join(root, 'dist')))
+const local = option('url')
+  ? null
+  : await serve(resolve(option('dist') ?? join(root, 'dist')))
 const origin = local?.origin ?? new URL(option('url')).origin
 const shots = option('shots')
 const shot = async (ui, name) => {
@@ -582,16 +793,20 @@ try {
       await SCENARIOS[name](browser, origin, list, shot).catch((err) =>
         list.check('ran to the end', () => {
           throw err
-        }),
+        })
       )
       failed += list.failures.length
-      console.log(`${list.report()}\n(${name}: ${((Date.now() - startedAt) / 1000).toFixed(1)}s)\n`)
-    }),
+      console.log(
+        `${list.report()}\n(${name}: ${((Date.now() - startedAt) / 1000).toFixed(1)}s)\n`
+      )
+    })
   )
 } finally {
   await browser.close()
   await chrome.close()
   local?.server.close()
 }
-console.log(failed ? `SMOKE FAILED: ${failed} at ${origin}` : `SMOKE OK at ${origin}`)
+console.log(
+  failed ? `SMOKE FAILED: ${failed} at ${origin}` : `SMOKE OK at ${origin}`
+)
 process.exit(failed ? 1 : 0)
