@@ -24,7 +24,7 @@
     "documents_other": "{{count}} belge",
     "updated": "{{date}} tarihinde düzenlendi",
     "unreadable": "Açılamıyor",
-    "unreadableHint": "Bu dosya VisaFlow'un daha yeni bir sürümüyle kaydedilmiş. Silinmedi — VisaFlow'u güncelleyin veya okuyabilen bir sürümden dosya olarak dışa aktarın.",
+    "unreadableHint": "VisaFlow bu dosyayı okuyamıyor. Dosya ya VisaFlow'un daha yeni bir sürümüyle kaydedilmiş ya da verileri bozulmuş. Dosya silinmedi.",
     "untitled": "Adsız dosya"
   },
   "backup": {

@@ -500,9 +500,19 @@ export function WorkspaceProvider({
     // already in storage. Writing it back would bump the revision, touch
     // `updatedAt`, and make a tab that merely *looked* at a dossier announce a
     // change to every other tab. Compare first.
-    if (serializePayload(payload) === lastWrittenRef.current) return
+    if (serializePayload(payload) === lastWrittenRef.current) {
+      // Typed and then undone before the write. The undone text must not be left
+      // waiting for the next flush.
+      if (pendingRef.current) {
+        pendingRef.current = null
+        setStatus('saved')
+      }
+      return
+    }
 
     pendingRef.current = payload
+    // Not "saved a moment ago" while the newest edit is still on its way.
+    setStatus('saving')
 
     if (timerRef.current) clearTimeout(timerRef.current)
     timerRef.current = setTimeout(() => {
@@ -521,9 +531,14 @@ export function WorkspaceProvider({
     const onHide = () => {
       if (pendingRef.current) void flush()
     }
+    // On a reload `pagehide` comes too late: the page is torn down before the
+    // write commits. `beforeunload` comes while the next page is still being
+    // fetched. Nothing is cancelled here, so the browser asks no question.
+    window.addEventListener('beforeunload', onHide)
     window.addEventListener('pagehide', onHide)
     document.addEventListener('visibilitychange', onHide)
     return () => {
+      window.removeEventListener('beforeunload', onHide)
       window.removeEventListener('pagehide', onHide)
       document.removeEventListener('visibilitychange', onHide)
     }

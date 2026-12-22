@@ -91,23 +91,80 @@ const DROPPABLE_SECTIONS = new Set<PropertyKey>([
   'financing',
 ])
 
-/**
- * The smallest thing that can be left out to get past an issue: the list entry
- * it is in, else the optional section it is in, else nothing smaller than the
- * whole.
- */
-function droppableUnit(path: PropertyKey[]): PropertyKey[] | null {
+type Path = PropertyKey[]
+
+/** The list entry an issue is in, else the one value it is about. */
+function smallestUnit(path: Path): Path | null {
   const index = path.findIndex((key) => typeof key === 'number')
   if (index > 0) return path.slice(0, index + 1)
-  if (path[0] !== undefined && DROPPABLE_SECTIONS.has(path[0])) return [path[0]]
-  return null
+  return path.length > 0 ? path : null
+}
+
+/** The list entry an issue is in, else the optional section it is in. */
+function sectionUnit(path: Path): Path | null {
+  if (path.some((key) => typeof key === 'number')) return smallestUnit(path)
+  return path[0] !== undefined && DROPPABLE_SECTIONS.has(path[0])
+    ? [path[0]]
+    : null
+}
+
+const valueAt = (root: unknown, path: Path): unknown =>
+  path.reduce<unknown>(
+    (value, key) =>
+      typeof value === 'object' && value !== null
+        ? (value as Record<PropertyKey, unknown>)[key]
+        : undefined,
+    root
+  )
+
+const isBlank = (value: unknown): boolean =>
+  value === undefined ||
+  value === '' ||
+  (Array.isArray(value) && value.length === 0)
+
+/** Parse again without the given units, or give up on this granularity. */
+function parseWithout<T>(
+  schema: z.ZodType<T>,
+  value: unknown,
+  issues: z.core.$ZodIssue[],
+  unitOf: (path: Path) => Path | null
+): { data: T; omitted: number } | null {
+  const units = new Map<string, Path>()
+  for (const issue of issues) {
+    const unit = unitOf(issue.path)
+    if (!unit) return null
+    units.set(unit.join('.'), unit)
+  }
+
+  const salvaged = structuredClone(value)
+  for (const unit of units.values()) {
+    const parent = valueAt(salvaged, unit.slice(0, -1))
+    // Already gone with something that contains it.
+    if (typeof parent !== 'object' || parent === null) continue
+    // Blanked rather than removed, so the other indices stay valid. JSON has no
+    // `undefined`, so nothing the file really holds can be mistaken for it.
+    ;(parent as Record<PropertyKey, unknown>)[unit[unit.length - 1]!] =
+      undefined
+  }
+  removeBlanked(salvaged)
+
+  const parsed = schema.safeParse(salvaged)
+  if (!parsed.success) return null
+
+  // Leaving a value out must leave it unanswered. Where a default would take its
+  // place, an unreadable currency would quietly turn an amount into euros.
+  for (const unit of units.values()) {
+    const isEntry = typeof unit[unit.length - 1] === 'number'
+    if (!isEntry && !isBlank(valueAt(parsed.data, unit))) return null
+  }
+  return { data: parsed.data, omitted: units.size }
 }
 
 /**
- * Parse, and if one entry is unreadable, lose that entry and not the rest.
+ * Parse, and if something is unreadable, lose that and not what surrounds it.
  *
- * A single malformed visa row used to cost the applicant their name, passport
- * and travel history. Everything left out is still counted and reported.
+ * One mistyped passport date used to cost the applicant their name and travel
+ * history. Everything left out is still counted and reported.
  */
 function parseSalvaging<T>(
   schema: z.ZodType<T>,
@@ -116,30 +173,14 @@ function parseSalvaging<T>(
   const first = schema.safeParse(value)
   if (first.success) return { data: first.data, omitted: 0, errors: [] }
 
-  const errors = zodErrorsToImportErrors(first.error)
-  const units = new Map<string, PropertyKey[]>()
-  for (const issue of first.error.issues) {
-    const unit = droppableUnit(issue.path)
-    if (!unit) return { omitted: 1, errors }
-    units.set(unit.join('.'), unit)
+  const { issues } = first.error
+  const salvaged =
+    parseWithout(schema, value, issues, smallestUnit) ??
+    parseWithout(schema, value, issues, sectionUnit)
+  return {
+    ...(salvaged ?? { omitted: 1 }),
+    errors: zodErrorsToImportErrors(first.error),
   }
-
-  const salvaged = structuredClone(value)
-  for (const unit of units.values()) {
-    let parent = salvaged as Record<PropertyKey, unknown>
-    for (const key of unit.slice(0, -1)) {
-      parent = parent[key] as Record<PropertyKey, unknown>
-    }
-    // Blanked rather than removed, so the other indices stay valid. JSON has no
-    // `undefined`, so nothing the file really holds can be mistaken for it.
-    parent[unit[unit.length - 1]!] = undefined
-  }
-  removeBlanked(salvaged)
-
-  const second = schema.safeParse(salvaged)
-  return second.success
-    ? { data: second.data, omitted: units.size, errors }
-    : { omitted: 1, errors }
 }
 
 function removeBlanked(value: unknown): void {
@@ -186,6 +227,13 @@ export function importPartial(
   const parseResult = parseJson(jsonString)
   if (!parseResult.success) {
     return parseResult as ImportResult<PartialDossierImport>
+  }
+  // `null`, `5` and `"x"` are all valid JSON, and none of them is a dossier.
+  if (typeof parseResult.data !== 'object' || parseResult.data === null) {
+    return {
+      success: false,
+      errors: [{ path: 'root', message: 'Expected a JSON object' }],
+    }
   }
 
   const data = parseResult.data as Record<string, unknown>

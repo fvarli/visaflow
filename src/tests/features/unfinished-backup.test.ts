@@ -97,13 +97,92 @@ describe('leaving out only what cannot be read', () => {
     expect(result.errors?.[0]?.path).toBe('application.trip.route.0.city')
   })
 
-  it('drops an unreadable section without the rest of the application', () => {
+  it('drops an unknown answer without the section around it', () => {
     const broken = file()
-    broken.application.employment = { employmentStatus: 'astronaut' }
+    broken.application.employment = {
+      employmentStatus: 'astronaut',
+      employerName: 'Test Employer',
+    }
+    const { data, omitted } = importPartial(JSON.stringify(broken))
+    expect(data?.application?.employment?.employmentStatus).toBeUndefined()
+    expect(data?.application?.employment?.employerName).toBe('Test Employer')
+    expect(omitted).toBe(1)
+  })
+
+  it('loses one unreadable date, not the trip or the passport around it', () => {
+    const broken = file() as ReturnType<typeof file> & { applicant: unknown }
+    Object.assign(broken.application.trip, { entryDate: 'soon' })
+    broken.application.trip.route.push('nonsense')
+    broken.applicant = {
+      id: 'a1',
+      lastName: 'Applicant',
+      passport: { number: 'U00000000', expiryDate: '31.12.2034' },
+    }
     const result = importPartial(JSON.stringify(broken))
-    expect(result.data?.application?.employment).toBeUndefined()
-    expect(result.data?.application?.trip?.entryDate).toBe('2027-05-01')
+    expect(result.data?.application?.trip?.entryDate).toBe('')
+    expect(result.data?.application?.trip?.route).toHaveLength(1)
+    expect(result.data?.applicant).toMatchObject({
+      lastName: 'Applicant',
+      passport: { number: 'U00000000', expiryDate: '' },
+    })
+    expect(result.omitted).toBe(3)
+  })
+
+  it('never lets a default stand in for a value it could not read', () => {
+    const broken = file()
+    broken.application.financing = { accountBalance: 1000, currency: 'dollars' }
+    const result = importPartial(JSON.stringify(broken))
+    expect(result.data?.application?.financing).toBeUndefined()
     expect(result.omitted).toBe(1)
+  })
+
+  it.each(['null', '5', '"x"'])(
+    'refuses %s, which is JSON but no file',
+    (j) => {
+      expect(importPartial(j)).toMatchObject({ success: false })
+    }
+  )
+})
+
+describe('a stored record this build cannot show', () => {
+  const damaged = (change: (payload: DossierPayload) => void) => {
+    const payload = structuredClone(
+      UNFINISHED['a trip with a stop but no countries']!
+    )
+    change(payload)
+    return migrateRecord(stored(payload)).ok
+  }
+  const set = (path: string, value: unknown) =>
+    damaged((payload) => {
+      const keys = path.split('.')
+      let parent = payload as unknown as Record<string, unknown>
+      for (const key of keys.slice(0, -1)) {
+        parent = parent[key] as Record<string, unknown>
+      }
+      parent[keys[keys.length - 1]!] = value
+    })
+
+  it.each([
+    ['documents', {}],
+    ['documents', [null]],
+    ['sponsors', {}],
+    ['application.trip', 'x'],
+    ['application.trip.route', {}],
+    ['application.trip.entryDate', 5],
+    ['application.appointment', { date: 5 }],
+  ])('is set aside: %s = %j', (path, value) => {
+    expect(set(path, value)).toBe(false)
+  })
+
+  it.each([
+    ['documents', undefined],
+    ['application.trip', null],
+    ['application.visaType', 'from-a-newer-build'],
+    ['application.employment', { employmentStatus: 'astronaut' }],
+    ['application.financing', { accountBalance: NaN }],
+    ['application.trip.entryDate', '20-1-1'],
+  ])('is not locked away over %s = %j', (path, value) => {
+    expect(set(path, value)).toBe(true)
   })
 })
 

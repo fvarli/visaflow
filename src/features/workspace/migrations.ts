@@ -3,6 +3,7 @@ import {
   type SavedDossierRecord,
 } from '@/features/workspace/saved-dossier'
 import { completePayload } from '@/domain/schemas/section-defaults'
+import { isRenderable } from '@/domain/schemas/renderable'
 
 /**
  * Migration of locally stored records.
@@ -52,7 +53,10 @@ function looksLikeRecord(value: unknown): value is SavedDossierRecord {
     typeof record.id === 'string' &&
     typeof record.storageVersion === 'number' &&
     typeof record.payload === 'object' &&
-    record.payload !== null
+    record.payload !== null &&
+    // Without this, one record holding the wrong kind of value took every page
+    // down, and the intact dossiers beside it with them.
+    isRenderable(record.payload)
   )
 }
 

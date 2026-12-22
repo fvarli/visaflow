@@ -24,7 +24,7 @@
     "documents_other": "{{count}} documents",
     "updated": "Edited {{date}}",
     "unreadable": "Cannot be opened",
-    "unreadableHint": "This dossier was saved by a newer version of VisaFlow. It has not been deleted — update VisaFlow, or export it as a file from a version that can read it.",
+    "unreadableHint": "VisaFlow cannot read this dossier. Either a newer version of VisaFlow saved it, or its data is damaged. It has not been deleted.",
     "untitled": "Untitled dossier"
   },
   "backup": {

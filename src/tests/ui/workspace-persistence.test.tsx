@@ -149,6 +149,57 @@ describe('workspace persistence', () => {
     expect(await repo.list()).toHaveLength(1)
   })
 
+  it('saves in the instant before a reload, and never what was undone', async () => {
+    const repo = new MemoryDossierRepository()
+    let edit: ReturnType<typeof useDossier> | null = null
+    function Editor() {
+      const value = useDossier()
+      useEffect(() => {
+        edit = value
+      })
+      return null
+    }
+    render(
+      <DossierProvider>
+        <WorkspaceProvider repository={repo}>
+          <Probe />
+          <Act />
+          <Editor />
+        </WorkspaceProvider>
+      </DossierProvider>
+    )
+    await waitFor(() => {
+      expect(screen.getByTestId('ready')).toHaveTextContent('true')
+    })
+    await act(() => workspace().adoptImported(payloadOf(partiallyPrepared)))
+    const saved = async () =>
+      (await repo.list())[0]!.payload.applicant!.lastName
+    const original = await saved()
+    const type = (lastName: string) => {
+      act(() => {
+        edit!.updateApplicant({ lastName })
+      })
+    }
+    const leave = () =>
+      act(async () => {
+        window.dispatchEvent(new Event('beforeunload'))
+        await Promise.resolve()
+      })
+
+    type('Undone')
+    expect(screen.getByTestId('status')).toHaveTextContent('saving')
+    type(original)
+    expect(screen.getByTestId('status')).toHaveTextContent('saved')
+    await leave()
+    expect(await saved()).toBe(original)
+
+    type('Latest')
+    await leave()
+    await waitFor(async () => {
+      expect(await saved()).toBe('Latest')
+    })
+  })
+
   it('imports as a NEW dossier rather than replacing the open one', async () => {
     const repo = new MemoryDossierRepository()
     renderWorkspace(
