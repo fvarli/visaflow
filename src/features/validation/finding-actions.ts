@@ -23,6 +23,7 @@ function tripStepForRuleId(ruleId: string): string {
   if (ruleId.startsWith('insurance.')) return 'insurance'
   if (
     ruleId === 'trip.routeNightsMatchTotal' ||
+    ruleId === 'trip.dossierDestinationMatchesTrip' ||
     ruleId === 'trip.mainDestinationMatchesLongestStay' ||
     ruleId === 'trip.firstEntryMatchesRoute'
   ) {

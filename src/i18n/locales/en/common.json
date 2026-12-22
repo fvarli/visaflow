@@ -118,7 +118,18 @@
     "omitted_other": "{{count}} items in that file could not be read and were left out.",
     "versionNote": "That file was written for dossier format {{found}}; this build expects {{expected}}. It was imported anyway — check it over.",
     "blocked": "Nothing has been imported yet — decide what to do with the dossier you have open first.",
-    "omittedHint": "Everything else in the file was imported. Open the file in a text editor to see what is there, or re-export it from wherever it came from."
+    "omittedHint": "Everything else in the file was imported. Open the file in a text editor to see what is there, or re-export it from wherever it came from.",
+    "omittedFrom": "Something is missing from: {{areas}}.",
+    "area": {
+      "applicant": "Applicant",
+      "appointment": "Appointment",
+      "trip": "Trip",
+      "employment": "Employment",
+      "financing": "Finance",
+      "application": "Application details",
+      "documents": "Documents",
+      "sponsors": "Sponsors"
+    }
   },
   "noDossier": {
     "title": "No application loaded",

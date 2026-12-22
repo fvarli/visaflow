@@ -113,3 +113,20 @@ describe('importPartial', () => {
     expect(importPartial(JSON.stringify(file)).warnings).toBeUndefined()
   })
 })
+
+describe('importPartial — where the losses were', () => {
+  it('names each affected part once, in reading order', () => {
+    const file = example()
+    ;(file.documents as Record<string, unknown>[])[0]!.status = 'chewed'
+    const app = file.application as Record<string, Record<string, unknown>>
+    app.trip!.entryDate = 42
+    const result = importPartial(JSON.stringify(file))
+    expect(result.omittedAreas).toEqual(['trip', 'documents'])
+  })
+
+  it('is absent when nothing was lost', () => {
+    expect(
+      importPartial(JSON.stringify(example())).omittedAreas
+    ).toBeUndefined()
+  })
+})

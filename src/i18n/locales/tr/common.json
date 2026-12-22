@@ -118,7 +118,18 @@
     "omitted_other": "Bu dosyadaki {{count}} öğe okunamadı ve dışarıda bırakıldı.",
     "versionNote": "Bu dosya {{found}} dosya biçimi için yazılmış; bu sürüm {{expected}} bekliyor. Yine de içe aktarıldı — gözden geçirin.",
     "blocked": "Henüz hiçbir şey içe aktarılmadı — önce açık dosyayla ne yapacağınıza karar verin.",
-    "omittedHint": "Dosyadaki diğer her şey içe aktarıldı. Neyin eksik olduğunu görmek için dosyayı bir metin düzenleyicide açın ya da geldiği yerden yeniden dışa aktarın."
+    "omittedHint": "Dosyadaki diğer her şey içe aktarıldı. Neyin eksik olduğunu görmek için dosyayı bir metin düzenleyicide açın ya da geldiği yerden yeniden dışa aktarın.",
+    "omittedFrom": "Eksik kalan bölüm: {{areas}}.",
+    "area": {
+      "applicant": "Başvuru sahibi",
+      "appointment": "Randevu",
+      "trip": "Seyahat",
+      "employment": "Çalışma",
+      "financing": "Finansman",
+      "application": "Başvuru bilgileri",
+      "documents": "Belgeler",
+      "sponsors": "Sponsorlar"
+    }
   },
   "noDossier": {
     "title": "Yüklü başvuru yok",

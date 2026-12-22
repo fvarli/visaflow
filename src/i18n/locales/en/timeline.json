@@ -50,7 +50,6 @@
     "whyNow": "Why now",
     "targetLabel": "Plan to complete",
     "targetBy": "By {{date}}",
-    "recommended": "Recommended window",
     "open": "Open",
     "openFor": "Open: {{task}}",
     "empty": "No preparation tasks apply to your dossier right now.",

@@ -1,7 +1,9 @@
+import { differenceInCalendarDays, parseISO } from 'date-fns'
 import type { ApplicabilityContext } from '@/config/types'
 import { isApplicable, effectiveOwner } from './applicability'
 import { isRetiredRequirement } from '@/config/countries/retired'
 import { isCustomCode } from '@/features/documents/template-sync'
+import { usableDate } from '@/lib/calendar-date'
 import type { DocumentRequirement, VisaTypeTemplate } from '@/config/types'
 import type { Document } from '@/domain/schemas/document.schema'
 import type {
@@ -271,11 +273,33 @@ export type CompletionStanding =
   'none' | 'current' | 'superseded' | 'unrecorded'
 
 /**
+ * Is this document in hand, but past its own recorded validity date?
+ *
+ * Only a document the applicant says they hold can expire on them; one still to
+ * be obtained is already outstanding. The last valid day still counts. Earlier
+ * travel evidence is left out: an old visa is meant to be out of date.
+ *
+ * A date after today but before the appointment is a different fact, reported
+ * by `documentsNotExpiredBeforeAppointment`.
+ */
+export function isExpired(document: Document, now: Date = new Date()): boolean {
+  if (document.status !== 'ready' && document.status !== 'received')
+    return false
+  if (document.category === 'previous_travel') return false
+  const validUntil = usableDate(document.validUntil)
+  return (
+    validUntil !== null &&
+    differenceInCalendarDays(parseISO(validUntil), now) < 0
+  )
+}
+
+/**
  * The status the rest of the product should *count and filter* this document
  * under, as opposed to the status stored on it.
  *
- * They differ in exactly one case. A claim made against a superseded
- * requirement keeps `status: 'ready'` — that is the applicant's own assertion
+ * They differ in exactly two cases. A document past its recorded validity date
+ * (`isExpired`) needs replacing whatever was said about it earlier. And a claim
+ * made against a superseded requirement keeps `status: 'ready'` — that is the applicant's own assertion
  * and is never rewritten — while the derived answer is that the requirement is
  * not satisfied today, which is `needs_update`: "obtained, but needing
  * correction" (ADR-051).
@@ -289,9 +313,11 @@ export type CompletionStanding =
  */
 export function effectiveStatus(
   document: Document,
-  template: VisaTypeTemplate | undefined
+  template: VisaTypeTemplate | undefined,
+  now: Date = new Date()
 ): DocumentStatus {
-  return completionStanding(document, template) === 'superseded'
+  return isExpired(document, now) ||
+    completionStanding(document, template) === 'superseded'
     ? 'needs_update'
     : document.status
 }

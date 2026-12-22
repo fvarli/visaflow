@@ -1,4 +1,5 @@
 import { differenceInCalendarDays, parseISO } from 'date-fns'
+import { isExpired } from '@/features/documents/document-semantics'
 import type { Document } from '@/domain/schemas/document.schema'
 import type {
   DocumentCategory,
@@ -9,9 +10,9 @@ import type {
 /**
  * Document freshness — a **factual** view over recorded document dates and
  * status. It never invents an expiry date or an official recency rule (ADR): a
- * document is only "needs update" when its status says so or a validation
- * finding flags it, and "expires before appointment" only when its recorded
- * `validUntil` actually precedes the appointment. Organizational preparation
+ * document is only "needs update" when its status says so, a validation finding
+ * flags it, or its own recorded `validUntil` has already passed, and "expires
+ * before appointment" only when that date actually precedes the appointment. Organizational preparation
  * timing lives in the Preparation Plan, not here. Pure.
  */
 
@@ -56,9 +57,11 @@ export interface FreshnessView {
 export function classifyFreshness(
   doc: Document,
   appointmentIso: string | null,
-  hasFinding: boolean
+  hasFinding: boolean,
+  now: Date = new Date()
 ): FreshnessClass {
-  if (hasFinding || doc.status === 'needs_update') return 'needsUpdate'
+  if (hasFinding || doc.status === 'needs_update' || isExpired(doc, now))
+    return 'needsUpdate'
   if (doc.validUntil) {
     if (appointmentIso) {
       return differenceInCalendarDays(
@@ -77,7 +80,8 @@ export function classifyFreshness(
 export function buildFreshness(
   documents: Document[],
   appointmentIso: string | null,
-  findingsByDoc: Map<string, unknown[]>
+  findingsByDoc: Map<string, unknown[]>,
+  now: Date = new Date()
 ): FreshnessView {
   const rows: FreshnessRow[] = documents
     .filter((d) => d.status !== 'not_applicable')
@@ -97,7 +101,7 @@ export function buildFreshness(
         category: doc.category,
         ownerType: doc.ownerType,
         status: doc.status,
-        freshness: classifyFreshness(doc, appointmentIso, hasFinding),
+        freshness: classifyFreshness(doc, appointmentIso, hasFinding, now),
         issuedAt: doc.issuedAt ?? null,
         validUntil: doc.validUntil ?? null,
         ageDays,

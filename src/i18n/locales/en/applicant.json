@@ -4,7 +4,7 @@
   "shortDescription": "Personal details of the visa applicant",
   "wizard": {
     "title": "Applicant profile",
-    "description": "We'll walk through your details step by step, the way a consultant would. Everything saves as you go and stays on your device."
+    "description": "We'll walk through your details step by step, the way a consultant would. Everything stays on your device."
   },
   "personal": {
     "title": "Personal details",
@@ -145,7 +145,7 @@
   "review": {
     "intro": "Here's everything you've entered. Use Edit on any section to make a change — nothing is submitted from here.",
     "completeTitle": "Your profile is ready to review",
-    "completeBody": "Everything is saved as you go. Look over each section, then continue whenever you're ready — nothing is submitted from here.",
+    "completeBody": "Look over each section, then continue whenever you're ready — nothing is submitted from here.",
     "checkIdentity": "Identity captured",
     "checkPassport": "Passport captured",
     "address": "Address",

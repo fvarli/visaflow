@@ -14,6 +14,8 @@ export type ValidationSeverity = 'error' | 'warning' | 'info'
 export interface FindingParams {
   /** Interpolated as-is: names, country codes, counts. */
   values?: Record<string, string | number>
+  /** ISO country codes the UI resolves to localized names. */
+  countries?: Record<string, string>
   /** ISO dates the UI formats for the active locale. */
   dates?: Record<string, string>
   /** Document codes the UI resolves to translated labels and joins. */

@@ -8,6 +8,8 @@ import {
 } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { useFormatters } from '@/lib/format'
+import { dynamicT } from '@/lib/i18n-dynamic'
 import { useWorkspace } from '@/app/providers/WorkspaceProvider'
 
 interface WorkspaceNoticeProps {
@@ -47,6 +49,9 @@ export function WorkspaceNotice({ onExport }: WorkspaceNoticeProps) {
     dismissImportReport,
   } = useWorkspace()
 
+  const { intlLocale } = useFormatters()
+  const list = new Intl.ListFormat(intlLocale, { type: 'conjunction' })
+
   /**
    * What the last import could not read.
    *
@@ -59,8 +64,18 @@ export function WorkspaceNotice({ onExport }: WorkspaceNoticeProps) {
    */
   const report = importReport !== null && (
     <Notice
-      title={t('common:import.omitted', { count: importReport })}
-      body={t('common:import.omittedHint')}
+      title={t('common:import.omitted', { count: importReport.count })}
+      body={
+        importReport.areas.length > 0
+          ? `${t('common:import.omittedFrom', {
+              areas: list.format(
+                importReport.areas.map((area) =>
+                  dynamicT(t)(`common:import.area.${area}`)
+                )
+              ),
+            })} ${t('common:import.omittedHint')}`
+          : t('common:import.omittedHint')
+      }
       icon={<TriangleAlert />}
     >
       <Button size="sm" variant="outline" onClick={dismissImportReport}>

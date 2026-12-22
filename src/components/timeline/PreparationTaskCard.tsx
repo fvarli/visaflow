@@ -55,7 +55,7 @@ export function PreparationTaskCard({ task }: PreparationTaskCardProps) {
         <DateWindowBadge date={task.targetDate} />
         <Link
           to={taskLink(task.domain)}
-          className="text-primary inline-flex items-center gap-1 rounded-sm text-sm font-medium hover:underline"
+          className="ml-auto text-primary inline-flex items-center gap-1 rounded-sm text-sm font-medium hover:underline"
           aria-label={t('timeline:plan.openFor', { task: title })}
         >
           {t('timeline:plan.open')}

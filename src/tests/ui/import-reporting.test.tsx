@@ -96,6 +96,10 @@ describe('Settings → import', () => {
     await waitFor(() =>
       expect(screen.getByText(omittedOne())).toBeInTheDocument()
     )
+    // And where: a count alone sends people hunting through the file.
+    expect(
+      screen.getByText(new RegExp(i18n.t('common:import.area.documents')))
+    ).toBeInTheDocument()
     // The dossier still arrived — this is a partial success, not a failure.
     expect(
       screen.queryByText(i18n.t('settings:importExport.importError'))

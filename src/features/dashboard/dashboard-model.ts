@@ -196,8 +196,8 @@ function dayStatus(iso: string, now: Date): TimelineItemModel['status'] {
 }
 
 function daysUntil(iso: string | null | undefined, now: Date): number | null {
-  if (!iso) return null
-  return differenceInCalendarDays(parseISO(iso), now)
+  const day = usableDate(iso)
+  return day ? differenceInCalendarDays(parseISO(day), now) : null
 }
 
 /**
@@ -365,7 +365,7 @@ export function buildTimeline(
     }
   }
 
-  if (application.trip?.entryDate) {
+  if (application.trip && usableDate(application.trip.entryDate)) {
     items.push({
       id: 'trip-entry',
       type: 'trip_entry',
@@ -373,7 +373,7 @@ export function buildTimeline(
       status: dayStatus(application.trip.entryDate, now),
     })
   }
-  if (application.trip?.exitDate) {
+  if (application.trip && usableDate(application.trip.exitDate)) {
     items.push({
       id: 'trip-exit',
       type: 'trip_exit',

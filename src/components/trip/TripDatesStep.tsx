@@ -13,7 +13,11 @@ import {
 } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { isPlausibleDay } from '@/lib/calendar-date'
 import { TripDateSummary } from '@/components/trip/TripDateSummary'
+
+/** Blank has its own message, or is simply allowed. */
+const blankOrPlausible = (value: string) => !value || isPlausibleDay(value)
 
 interface DatesFormData {
   entryDate: string
@@ -38,9 +42,18 @@ export function TripDatesStep() {
   const schema = useMemo(
     () =>
       z.object({
-        entryDate: z.string().min(1, t('trip:errors.entryDateRequired')),
-        exitDate: z.string().min(1, t('trip:errors.exitDateRequired')),
-        appointmentDate: z.string().optional(),
+        entryDate: z
+          .string()
+          .min(1, t('trip:errors.entryDateRequired'))
+          .refine(blankOrPlausible, t('trip:errors.dateImplausible')),
+        exitDate: z
+          .string()
+          .min(1, t('trip:errors.exitDateRequired'))
+          .refine(blankOrPlausible, t('trip:errors.dateImplausible')),
+        appointmentDate: z
+          .string()
+          .refine(blankOrPlausible, t('trip:errors.dateImplausible'))
+          .optional(),
         appointmentTime: z.string().optional(),
         appointmentLocation: z.string().optional(),
       }),
@@ -93,6 +106,13 @@ export function TripDatesStep() {
   const exitDate = watch('exitDate')
   const appointmentDate = watch('appointmentDate')
 
+  // Derived, not a resolver error: it concerns two fields, so correcting either
+  // one has to clear it. Years still being typed stay quiet.
+  const exitNotAfterEntry =
+    isPlausibleDay(entryDate) &&
+    isPlausibleDay(exitDate) &&
+    exitDate <= entryDate
+
   return (
     <div className="space-y-6">
       <TripDateSummary
@@ -118,7 +138,12 @@ export function TripDatesStep() {
             <Field
               label={t('trip:dates.exitDate')}
               required
-              error={errors.exitDate?.message}
+              error={
+                errors.exitDate?.message ??
+                (exitNotAfterEntry
+                  ? t('trip:errors.exitNotAfterEntry')
+                  : undefined)
+              }
             >
               <Input type="date" {...register('exitDate')} />
             </Field>
@@ -133,7 +158,10 @@ export function TripDatesStep() {
         </CardHeader>
         <CardContent>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label={t('trip:appointment.date')}>
+            <Field
+              label={t('trip:appointment.date')}
+              error={errors.appointmentDate?.message}
+            >
               <Input type="date" {...register('appointmentDate')} />
             </Field>
             <Field label={t('trip:appointment.time')}>

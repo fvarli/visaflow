@@ -151,9 +151,32 @@ describe('buildTimelineModel — states', () => {
       now
     )
     expect(model.appointmentDay.total).toBe(4)
-    // Passport number present → the identity item is ready.
+  })
+
+  it('calls identity ready only once the passport document is, not a typed number', () => {
+    const passportReady = (documents: Document[]) =>
+      buildTimelineModel(
+        {
+          applicant: APPLICANT,
+          application: application('2027-03-15'),
+          documents,
+          sponsors: [],
+        },
+        now
+      ).appointmentDay.items.find((i) => i.id === 'passport')?.ready
+    const passport: Document = {
+      ...DOCUMENTS[0]!,
+      id: 'passport',
+      code: 'PASSPORT_CURRENT',
+      category: 'passport',
+    }
+    expect(passportReady(DOCUMENTS)).toBe(false)
+    expect(passportReady([passport])).toBe(false)
+    expect(passportReady([{ ...passport, status: 'ready' }])).toBe(true)
     expect(
-      model.appointmentDay.items.find((i) => i.id === 'passport')?.ready
-    ).toBe(true)
+      passportReady([
+        { ...passport, status: 'ready', validUntil: '2027-02-28' },
+      ])
+    ).toBe(false)
   })
 })

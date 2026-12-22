@@ -21,6 +21,7 @@ import type { DocumentReadiness } from '@/features/readiness/readiness-types'
 import { requiredRequirementCodes } from '@/features/readiness/requirement-readiness'
 import {
   completionStanding,
+  isExpired,
   resolveDocumentSemantics,
   countsTowardReadiness,
 } from '@/features/documents/document-semantics'
@@ -248,11 +249,23 @@ export function deriveNextDocument(
     (d) => completionStanding(d, template) === 'superseded'
   )
 
+  // Expired is a plain "get a new one", and it is checked before `received` so
+  // nobody is asked to confirm a document that has already run out.
+  const expired = required.find((d) => isExpired(d))
+
   return (
     pick('requested', 'followUp') ??
     // An explicit `needs_update` is the applicant's own statement about their
     // document, so it leads a standing we inferred for them.
     pick('needs_update', 'update') ??
+    (expired
+      ? {
+          code: expired.code,
+          document: expired,
+          legacyName: expired.name,
+          action: 'update' as const,
+        }
+      : null) ??
     (superseded
       ? {
           code: superseded.code,

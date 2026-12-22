@@ -114,7 +114,7 @@ export function AppLayout() {
             false,
             // Reported by the workspace above the page, because a successful
             // import remounts everything below it (ADR-041).
-            result.omitted ?? 0
+            { count: result.omitted ?? 0, areas: result.omittedAreas ?? [] }
           )
 
           if (imported) setImportDialogOpen(false)
@@ -153,7 +153,7 @@ export function AppLayout() {
             sponsors: result.data.sponsors ?? [],
           },
           false,
-          result.omitted ?? 0
+          { count: result.omitted ?? 0, areas: result.omittedAreas ?? [] }
         )
         if (imported) setImportDialogOpen(false)
         else setImportSummary(t('import.blocked'))

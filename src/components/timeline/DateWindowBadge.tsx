@@ -12,26 +12,14 @@ interface DateWindowBadgeProps {
 /**
  * A recommended target date + relative countdown ("By 14 Aug · in 6 days"). It
  * states a *plan* target, never an official deadline — the wording is
- * "Plan to complete / By {date}", and it renders a calm fallback when no target
- * date exists yet.
+ * "By {date}". With no date there is no window to name, so it renders nothing;
+ * the plan's own note explains why.
  */
 export function DateWindowBadge({ date, className }: DateWindowBadgeProps) {
   const { t } = useTranslation('timeline')
   const f = useFormatters()
 
-  if (!date) {
-    return (
-      <span
-        className={cn(
-          'text-caption text-muted-foreground inline-flex items-center gap-1.5',
-          className
-        )}
-      >
-        <CalendarClock aria-hidden className="size-3.5" />
-        {t('plan.recommended')}
-      </span>
-    )
-  }
+  if (!date) return null
 
   return (
     <span

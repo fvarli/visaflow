@@ -119,7 +119,8 @@
     "superseded": {
       "body": "This requirement now asks for more than it did when you marked this ready. Your document is still on file; it just no longer counts as complete on its own. Check what is being asked above, then re-confirm.",
       "action": "Re-confirm as ready"
-    }
+    },
+    "expired": "The validity date recorded for this document has passed, so it does not count as ready. Get a new document and update the date."
   },
   "add": {
     "trigger": "Add document",

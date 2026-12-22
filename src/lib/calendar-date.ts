@@ -21,3 +21,17 @@ export function usableDate(value: string | null | undefined): string | null {
 export function toIsoDay(date: Date): string {
   return format(date, 'yyyy-MM-dd')
 }
+
+/**
+ * A real day in a year a trip could be in.
+ *
+ * A date field reports the year while it is being typed (`0002`, `0020`, `0202`)
+ * and accepts `9999` as readily as this year, so "is a date" is not enough to
+ * tell somebody whether what they entered can be right.
+ */
+export function isPlausibleDay(value: string | null | undefined): boolean {
+  const day = usableDate(value)
+  if (!day) return false
+  const year = parseISO(day).getFullYear()
+  return year >= 1900 && year <= 2100
+}

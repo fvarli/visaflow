@@ -44,7 +44,7 @@
   "editor": {
     "title": "{{name}} düzenleniyor",
     "titleNew": "Yeni sponsor",
-    "description": "Bu sponsorun bilgilerini ve kanıtlarını kaydedin. Değişiklikler otomatik kaydedilir.",
+    "description": "Bu sponsorun bilgilerini ve kanıtlarını kaydedin.",
     "close": "Düzenleyiciyi kapat",
     "sectionComplete": "Tamam",
     "sectionIncomplete": "Eksik",

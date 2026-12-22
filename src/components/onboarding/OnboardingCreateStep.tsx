@@ -60,7 +60,7 @@ export function OnboardingCreateStep({
       sessionOnly,
       // What the file lost is reported by the workspace, not here: importing
       // swaps the dossier, which remounts this step (ADR-041).
-      result.omitted ?? 0
+      { count: result.omitted ?? 0, areas: result.omittedAreas ?? [] }
     )
     // Blocked by the leave guard: advancing to "Ready" would announce a dossier
     // that does not exist yet.

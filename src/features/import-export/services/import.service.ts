@@ -41,6 +41,38 @@ export interface ImportResult<T> {
    * only unit worth putting in a sentence they read (ADR-041).
    */
   omitted?: number
+  /** Which parts of the dossier those items were in, in reading order. */
+  omittedAreas?: ImportArea[]
+}
+
+/** The parts of a dossier an import can lose something from. */
+export const IMPORT_AREAS = [
+  'applicant',
+  'appointment',
+  'trip',
+  'employment',
+  'financing',
+  'application',
+  'documents',
+  'sponsors',
+] as const
+export type ImportArea = (typeof IMPORT_AREAS)[number]
+
+/** Every omission leaves an error behind, and its path says where it was. */
+function omittedAreas(errors: ImportError[]): ImportArea[] {
+  const found = new Set<string>()
+  for (const { path } of errors) {
+    const [root = '', section = ''] = path.split(/[.[]/)
+    if (root !== 'application') found.add(root)
+    else if (section === 'employerDetails') found.add('employment')
+    else
+      found.add(
+        (IMPORT_AREAS as readonly string[]).includes(section)
+          ? section
+          : 'application'
+      )
+  }
+  return IMPORT_AREAS.filter((area) => found.has(area))
 }
 
 export interface PartialDossierImport {
@@ -348,6 +380,7 @@ export function importPartial(
     errors: errors.length > 0 ? errors : undefined,
     warnings: warnings.length > 0 ? warnings : undefined,
     omitted: omitted > 0 ? omitted : undefined,
+    omittedAreas: omitted > 0 ? omittedAreas(errors) : undefined,
   }
 }
 

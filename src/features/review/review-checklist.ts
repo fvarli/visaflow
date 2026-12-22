@@ -8,6 +8,7 @@ import type {
 import { applicableRequirements } from '@/features/documents/template-sync'
 import {
   completionStanding,
+  isExpired,
   resolveDocumentSemantics,
 } from '@/features/documents/document-semantics'
 import { classifyFreshness } from '@/features/timeline/document-freshness'
@@ -225,18 +226,25 @@ export function buildSubmissionChecklist(
     // Requiredness from the pack as it stands, not the copy frozen into the
     // record when it was seeded (ADR-049).
     const effective = resolveDocumentSemantics(doc, template, context)
+    // An expired document reads as needing an update; a superseded claim keeps
+    // the applicant's own word beside its "needs attention" state.
+    const status = isExpired(doc) ? 'needs_update' : doc.status
+    // A document that has already run out also expires before the appointment.
     const expiresBeforeAppointment =
       classifyFreshness(doc, appointmentDate, false) ===
-      'expiresBeforeAppointment'
+        'expiresBeforeAppointment' ||
+      (isExpired(doc) &&
+        appointmentDate !== null &&
+        (doc.validUntil ?? '') < appointmentDate)
     return {
       code: doc.code,
       category: effective.category,
       group: groupForCategory(effective.category),
       ownerType: effective.ownerType,
       required: effective.required,
-      status: doc.status,
+      status,
       state: checklistState(
-        doc.status,
+        status,
         effective.required,
         completionStanding(doc, template) === 'superseded'
       ),

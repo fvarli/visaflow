@@ -29,6 +29,10 @@ import {
   type TaskBandGroup,
 } from './timeline-tasks'
 import { buildKeyDates, type KeyDateEvent } from './timeline-dates'
+import {
+  effectiveStatus,
+  requirementRevision,
+} from '@/features/documents/document-semantics'
 import { buildFreshness, type FreshnessView } from './document-freshness'
 import { usableDate } from '@/lib/calendar-date'
 
@@ -101,6 +105,8 @@ function toDossier(
   }
 }
 
+const PASSPORT = 'PASSPORT_CURRENT'
+
 function daysUntil(iso: string | null, now: Date): number | null {
   return iso ? differenceInCalendarDays(parseISO(iso), now) : null
 }
@@ -114,7 +120,8 @@ export function buildAppointmentDay(
   applicant: Applicant | null,
   application: Application | null,
   documents: Document[],
-  template: ReturnType<typeof resolveVisaTemplate>
+  template: ReturnType<typeof resolveVisaTemplate>,
+  now: Date = new Date()
 ): AppointmentDaySummaryModel {
   // Both items ask the *dossier-readiness* question, so both require `ready`
   // (an applicable requirement marked not-applicable simply leaves the set).
@@ -127,12 +134,21 @@ export function buildAppointmentDay(
     template,
     context: applicability,
   }).complete
-  const form = documents.find((d) => d.code === 'APPLICATION_FORM')
-  const formReady =
-    form?.status === 'ready' || form?.status === 'not_applicable'
+  const statusOf = (code: string) => {
+    const doc = documents.find((d) => d.code === code)
+    return doc ? effectiveStatus(doc, template, now) : undefined
+  }
+  const formStatus = statusOf('APPLICATION_FORM')
+  const formReady = formStatus === 'ready' || formStatus === 'not_applicable'
+  // A typed passport number is information, not a passport in hand: the item is
+  // ready only once the document itself is, wherever the pack asks for one.
+  const passportReady =
+    Boolean(applicant?.passport?.number) &&
+    (requirementRevision(PASSPORT, template) === undefined ||
+      statusOf(PASSPORT) === 'ready')
 
   const items: AppointmentDayItem[] = [
-    { id: 'passport', ready: Boolean(applicant?.passport?.number) },
+    { id: 'passport', ready: passportReady },
     { id: 'applicationForm', ready: formReady },
     {
       id: 'confirmation',
@@ -207,7 +223,8 @@ export function buildTimelineModel(
   const freshness = buildFreshness(
     documents,
     appointmentDate,
-    associateFindings(documents, validation.findings)
+    associateFindings(documents, validation.findings),
+    now
   )
 
   return {
@@ -238,7 +255,8 @@ export function buildTimelineModel(
       applicant,
       application,
       documents,
-      template
+      template,
+      now
     ),
   }
 }

@@ -5,6 +5,7 @@ import {
   appointmentBeforeTrip,
   tripNotInPast,
   routeNightsMatchTotal,
+  dossierDestinationMatchesTrip,
 } from '@/domain/rules/trip.rules'
 import type { Dossier } from '@/domain/schemas/dossier.schema'
 import { addDays, format } from 'date-fns'
@@ -366,5 +367,107 @@ describe('routeNightsMatchTotal', () => {
     expect(findings).toHaveLength(1)
     expect(findings[0]?.severity).toBe('warning')
     expect(findings[0]?.id).toBe('route-nights-mismatch')
+  })
+})
+
+describe('dossierDestinationMatchesTrip', () => {
+  const find = (
+    route: { country: string; nights: number }[],
+    mainDestinationCountry = 'FR',
+    destinationCountry = 'DE'
+  ) => {
+    const base = createTestDossier().application
+    const dossier = createTestDossier({
+      application: {
+        ...base,
+        destinationCountry,
+        trip: {
+          entryDate: '2027-06-01',
+          exitDate: '2027-06-10',
+          firstEntryCountry: 'FR',
+          mainDestinationCountry,
+          route: route.map((stop) => ({
+            city: 'City',
+            arrivalDate: '2027-06-01',
+            departureDate: '2027-06-10',
+            ...stop,
+          })),
+          transportReservations: [],
+          accommodationReservations: [],
+          budgetCurrency: 'EUR',
+        },
+      },
+    })
+    return dossierDestinationMatchesTrip({
+      dossier,
+      template: undefined,
+      applicability: ctxFor(dossier.application, dossier.applicant),
+    })
+  }
+
+  it('warns, without blocking, when the whole trip is elsewhere', () => {
+    const [finding, ...rest] = find([{ country: 'FR', nights: 9 }])
+    expect(rest).toHaveLength(0)
+    expect(finding?.severity).toBe('warning')
+    expect(finding?.messageParams?.countries).toEqual({
+      destination: 'DE',
+      main: 'FR',
+    })
+  })
+
+  it('accepts countries on the way, and a tie', () => {
+    expect(
+      find([
+        { country: 'FR', nights: 2 },
+        { country: 'DE', nights: 4 },
+        { country: 'AT', nights: 3 },
+      ])
+    ).toHaveLength(0)
+    expect(
+      find([
+        { country: 'FR', nights: 4 },
+        { country: 'DE', nights: 4 },
+      ])
+    ).toHaveLength(0)
+  })
+
+  it('compares the declared main destination before nights are planned', () => {
+    expect(find([])).toHaveLength(1)
+    expect(find([], 'DE')).toHaveLength(0)
+  })
+
+  it('leaves a route that contradicts only the trip itself to the other rule', () => {
+    expect(find([{ country: 'FR', nights: 9 }], 'DE')).toHaveLength(0)
+  })
+})
+
+describe('routeNightsMatchTotal with an unusable stored date', () => {
+  it('stays silent instead of reporting NaN nights', () => {
+    const dossier = createTestDossier()
+    dossier.application.trip = {
+      entryDate: '2027-02-31',
+      exitDate: 'later',
+      firstEntryCountry: 'DE',
+      mainDestinationCountry: 'DE',
+      route: [
+        {
+          city: 'Berlin',
+          country: 'DE',
+          arrivalDate: '2027-02-31',
+          departureDate: 'later',
+          nights: 3,
+        },
+      ],
+      transportReservations: [],
+      accommodationReservations: [],
+      budgetCurrency: 'EUR',
+    }
+    expect(
+      routeNightsMatchTotal({
+        dossier,
+        template: undefined,
+        applicability: ctxFor(dossier.application, dossier.applicant),
+      })
+    ).toHaveLength(0)
   })
 })

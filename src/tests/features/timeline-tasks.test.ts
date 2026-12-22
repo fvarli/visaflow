@@ -3,6 +3,7 @@ import { ctxFor } from '@/tests/support/applicability'
 import {
   classifyBand,
   deriveTasks,
+  groupTasksByBand,
   type TasksInput,
 } from '@/features/timeline/timeline-tasks'
 import { resolveVisaTemplate } from '@/config/countries'
@@ -190,5 +191,31 @@ describe('deriveTasks — status from real state', () => {
     )
     const t = tasks.find((x) => x.milestoneId === 'request-employer-docs')
     expect(t?.status).toBe('notApplicable')
+  })
+})
+
+describe('guidance that does not mislead', () => {
+  const at = new Date('2027-03-01')
+
+  it('never lists a task that does not apply under a band', () => {
+    const tasks = deriveTasks(
+      input(
+        application({
+          appointment: APPT,
+          employment: { employmentStatus: 'student' },
+        })
+      ),
+      at
+    )
+    expect(tasks.some((t) => t.status === 'notApplicable')).toBe(true)
+    const shown = groupTasksByBand(tasks).flatMap((g) => g.tasks)
+    expect(shown.length).toBeGreaterThan(0)
+    expect(shown.some((t) => t.status === 'notApplicable')).toBe(false)
+  })
+
+  it('gives no dates at all without an appointment, trip or not', () => {
+    const tasks = deriveTasks(input(application({ trip: TRIP })), at)
+    expect(tasks.some((t) => t.id === 'task-travel-prep')).toBe(true)
+    expect(tasks.every((t) => t.targetDate === null)).toBe(true)
   })
 })

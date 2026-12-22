@@ -1,3 +1,4 @@
+import type { ImportArea } from '@/features/import-export/services/import.service'
 import {
   createContext,
   useCallback,
@@ -54,6 +55,12 @@ import {
  *
  * No component below here knows IndexedDB exists; they see this context.
  */
+
+/** What an import could not read: how many items, and where they were. */
+export interface ImportReport {
+  count: number
+  areas: ImportArea[]
+}
 
 /**
  * Local persistence state — deliberately **not** the same concept as export.
@@ -155,13 +162,13 @@ interface WorkspaceContextValue {
   adoptImported: (
     payload: DossierPayload,
     sessionOnly?: boolean,
-    omitted?: number
+    omitted?: ImportReport
   ) => Promise<boolean>
   /**
    * How many items the last import left behind, or `null` when there is
    * nothing to say. Lives here because it must outlive the page that caused it.
    */
-  importReport: number | null
+  importReport: ImportReport | null
   dismissImportReport: () => void
   openDossier: (id: string) => Promise<void>
   deleteDossier: (id: string) => Promise<void>
@@ -272,7 +279,7 @@ export function WorkspaceProvider({
   }, [untitled])
   const [conflict, setConflict] = useState<WorkspaceConflict | null>(null)
   const [pendingLeave, setPendingLeave] = useState<PendingLeave | null>(null)
-  const [importReport, setImportReport] = useState<number | null>(null)
+  const [importReport, setImportReport] = useState<ImportReport | null>(null)
 
   // The revision this tab believes it is editing. Every write asserts it, so a
   // tab that has fallen behind is rejected instead of clobbering.
@@ -689,13 +696,13 @@ export function WorkspaceProvider({
     async (
       payload: DossierPayload,
       asSessionOnly = false,
-      omitted = 0
+      omitted?: ImportReport
     ): Promise<boolean> => {
       if (guardLeave({ kind: 'import', payload, asSessionOnly })) return false
       await performImport(payload, asSessionOnly)
       // Set *after* the import, so the state survives the remount the import
       // triggers rather than being wiped by it.
-      setImportReport(omitted > 0 ? omitted : null)
+      setImportReport(omitted && omitted.count > 0 ? omitted : null)
       return true
     },
     [guardLeave, performImport]

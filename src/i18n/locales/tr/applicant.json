@@ -4,7 +4,7 @@
   "shortDescription": "Vize başvuru sahibinin kişisel bilgileri",
   "wizard": {
     "title": "Başvuru profili",
-    "description": "Bilgilerinizi bir danışman gibi adım adım birlikte gireceğiz. Her şey siz ilerledikçe kaydedilir ve cihazınızda kalır."
+    "description": "Bilgilerinizi bir danışman gibi adım adım birlikte gireceğiz. Her şey cihazınızda kalır."
   },
   "personal": {
     "title": "Kişisel bilgiler",
@@ -145,7 +145,7 @@
   "review": {
     "intro": "Girdiğiniz her şey burada. Değişiklik yapmak için herhangi bir bölümde Düzenle'yi kullanın — buradan hiçbir şey gönderilmez.",
     "completeTitle": "Profiliniz gözden geçirilmeye hazır",
-    "completeBody": "Her şey siz ilerledikçe kaydedilir. Her bölümü gözden geçirin, hazır olduğunuzda devam edin — buradan hiçbir şey gönderilmez.",
+    "completeBody": "Her bölümü gözden geçirin, hazır olduğunuzda devam edin — buradan hiçbir şey gönderilmez.",
     "checkIdentity": "Kimlik alındı",
     "checkPassport": "Pasaport alındı",
     "address": "Adres",

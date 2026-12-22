@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { FindingParams, ValidationFinding } from '@/domain/rules/types'
 import { useFormatters } from '@/lib/format'
+import { getCountryName } from '@/lib/countries'
 import { documentLabel } from '@/lib/document-label'
 import { dynamicT } from '@/lib/i18n-dynamic'
 
@@ -24,6 +25,7 @@ export function renderFinding(
   format: {
     date: (value: string) => string
     currency: (amount: number, currency: string) => string
+    country?: (code: string) => string
   },
   listFormatter: Intl.ListFormat
 ): RenderedFinding {
@@ -54,6 +56,7 @@ function buildInterpolation(
   format: {
     date: (value: string) => string
     currency: (amount: number, currency: string) => string
+    country?: (code: string) => string
   },
   listFormatter: Intl.ListFormat
 ): Record<string, string | number> {
@@ -62,6 +65,9 @@ function buildInterpolation(
 
   for (const [key, value] of Object.entries(params.values ?? {})) {
     out[key] = value
+  }
+  for (const [key, code] of Object.entries(params.countries ?? {})) {
+    out[key] = format.country?.(code) ?? code
   }
   for (const [key, iso] of Object.entries(params.dates ?? {})) {
     out[key] = format.date(iso)
@@ -98,6 +104,7 @@ export function useFindingText() {
       {
         date: (value) => formatters.date(value),
         currency: (amount, currency) => formatters.currency(amount, currency),
+        country: (code) => getCountryName(code, formatters.locale),
       },
       listFormatter
     )

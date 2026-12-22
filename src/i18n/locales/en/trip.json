@@ -4,7 +4,7 @@
   "shortDescription": "Visa appointment and travel information",
   "wizard": {
     "title": "Plan your trip",
-    "description": "Build your itinerary step by step — dates, route, stays, transport and insurance. Everything saves as you go and stays on your device."
+    "description": "Build your itinerary step by step — dates, route, stays, transport and insurance. Everything stays on your device."
   },
   "steps": {
     "dates": {
@@ -227,7 +227,9 @@
     "nameRequired": "Name is required",
     "providerRequired": "Provider is required",
     "coverageStartRequired": "Coverage start is required",
-    "coverageEndRequired": "Coverage end is required"
+    "coverageEndRequired": "Coverage end is required",
+    "dateImplausible": "This date does not look right. Check the year.",
+    "exitNotAfterEntry": "The exit date must be after the entry date."
   },
   "guidance": {
     "addOvernightLocations": "Add each overnight location so your accommodation coverage can be checked.",

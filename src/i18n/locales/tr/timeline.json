@@ -50,7 +50,6 @@
     "whyNow": "Neden şimdi",
     "targetLabel": "Tamamlama planı",
     "targetBy": "{{date}} tarihine kadar",
-    "recommended": "Önerilen zaman aralığı",
     "open": "Aç",
     "openFor": "Aç: {{task}}",
     "empty": "Şu anda dosyanıza uygulanabilir bir hazırlık görevi yok.",

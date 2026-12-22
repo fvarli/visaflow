@@ -1,8 +1,11 @@
 import { parseISO, addMonths, isBefore } from 'date-fns'
 import {
+  completionStanding,
   countsTowardReadiness,
   effectiveStatus,
+  isExpired,
 } from '@/features/documents/document-semantics'
+import { usableDate } from '@/lib/calendar-date'
 import { isApplicable } from '@/features/documents/applicability'
 import { requiredRequirementCodes } from '@/features/readiness/requirement-readiness'
 import {
@@ -250,8 +253,18 @@ export const documentsNeedingUpdate: ValidationRule = ({
    * The comparison itself belongs to `completionStanding`; nothing about
    * contract keys is repeated here.
    */
+  const appointment = usableDate(dossier.application.appointment?.date)
   const needsUpdate = dossier.documents.filter(
-    (doc) => effectiveStatus(doc, template) === 'needs_update'
+    (doc) =>
+      effectiveStatus(doc, template) === 'needs_update' &&
+      // An expired document is already named, as an error, by the
+      // before-the-appointment rule. One problem, one finding.
+      !(
+        appointment &&
+        isExpired(doc) &&
+        completionStanding(doc, template) !== 'superseded' &&
+        isBefore(parseISO(doc.validUntil ?? ''), parseISO(appointment))
+      )
   )
 
   if (needsUpdate.length > 0) {

@@ -288,6 +288,7 @@ describe('validation findings', () => {
       'findings.tripInPast',
       'findings.routeNightsMismatch',
       'findings.mainDestinationMismatch',
+      'findings.dossierDestinationMismatch',
       'findings.firstEntryTransportMismatch',
       'findings.passportValidityInsufficient',
       'findings.noInsurance',

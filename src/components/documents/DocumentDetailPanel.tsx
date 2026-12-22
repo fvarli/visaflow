@@ -41,6 +41,7 @@ import { GuidanceNote } from '@/components/ui/guidance-note'
 import { getSourcesForRefs } from '@/config/countries'
 import {
   completionStanding,
+  isExpired,
   effectiveStatus,
 } from '@/features/documents/document-semantics'
 import { documentLabel } from '@/lib/document-label'
@@ -131,6 +132,7 @@ export function DocumentDetailPanel({
   const superseded = document
     ? completionStanding(document, template) === 'superseded'
     : false
+  const expired = document ? isExpired(document) : false
   const isCustom = document ? isCustomCode(document.code) : false
   const sources = getSourcesForRefs(countryCode, requirement?.sourceRefs)
 
@@ -256,6 +258,12 @@ export function DocumentDetailPanel({
                 <h3 className="text-heading text-foreground">
                   {t('documents:panel.yourDocument')}
                 </h3>
+
+                {expired && (
+                  <GuidanceNote tone="info">
+                    {t('documents:panel.expired')}
+                  </GuidanceNote>
+                )}
 
                 {superseded && (
                   <GuidanceNote tone="neutral">

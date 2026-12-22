@@ -4,7 +4,7 @@
   "shortDescription": "Vize randevusu ve seyahat bilgileri",
   "wizard": {
     "title": "Seyahatinizi planlayın",
-    "description": "Güzergâhınızı adım adım oluşturun — tarihler, rota, konaklama, ulaşım ve sigorta. Her şey siz ilerledikçe kaydedilir ve cihazınızda kalır."
+    "description": "Güzergâhınızı adım adım oluşturun — tarihler, rota, konaklama, ulaşım ve sigorta. Her şey cihazınızda kalır."
   },
   "steps": {
     "dates": {
@@ -227,7 +227,9 @@
     "nameRequired": "Ad zorunludur",
     "providerRequired": "Sağlayıcı zorunludur",
     "coverageStartRequired": "Teminat başlangıcı zorunludur",
-    "coverageEndRequired": "Teminat bitişi zorunludur"
+    "coverageEndRequired": "Teminat bitişi zorunludur",
+    "dateImplausible": "Bu tarih olası görünmüyor. Yılı kontrol edin.",
+    "exitNotAfterEntry": "Çıkış tarihi, giriş tarihinden sonra olmalı."
   },
   "guidance": {
     "addOvernightLocations": "Konaklama kapsamının denetlenebilmesi için her gecelemeyi ayrı ayrı ekleyin.",

@@ -244,6 +244,11 @@
       "title": "İlk giriş ülkesi ulaşımla uyuşmuyor olabilir",
       "description": "Beyan edilen ilk giriş ülkesi ({{declared}}), ilk ulaşım varışıyla ({{actual}}) uyuşmuyor.",
       "action": "İlk giriş ülkesinin ulaşım rezervasyonlarınızla uyumlu olduğunu doğrulayın."
+    },
+    "dossierDestinationMismatch": {
+      "title": "Seyahat, dosyanın ülkesiyle uyuşmuyor",
+      "description": "Bu dosya {{destination}} başvurusu için hazırlanıyor, ancak seyahatin ana varış ülkesi {{main}} görünüyor.",
+      "action": "Rotayı ve ana varış ülkesini kontrol edin. Seyahat gerçekten böyleyse başvurunun hangi ülkeye yapılacağını doğrulayın."
     }
   }
 }

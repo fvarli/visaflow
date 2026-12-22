@@ -1,6 +1,9 @@
 import { differenceInCalendarDays, parseISO, subDays } from 'date-fns'
 import { applicableRequirements } from '@/features/documents/template-sync'
-import { countsTowardReadiness } from '@/features/documents/document-semantics'
+import {
+  countsTowardReadiness,
+  effectiveStatus,
+} from '@/features/documents/document-semantics'
 import type { Application } from '@/domain/schemas/application.schema'
 import type { Document } from '@/domain/schemas/document.schema'
 import type { ApplicabilityContext, VisaTypeTemplate } from '@/config/types'
@@ -91,14 +94,16 @@ const READY_DOC_STATUSES = new Set(['ready', 'received', 'not_applicable'])
 function docStatusFor(
   codes: string[],
   documents: Document[],
-  applicableCodes: Set<string>
+  applicableCodes: Set<string>,
+  template: VisaTypeTemplate | undefined,
+  now: Date
 ): TaskStatus {
   const applicable = codes.filter((c) => applicableCodes.has(c))
   if (applicable.length === 0) return 'notApplicable'
 
   const states = applicable.map((code) => {
     const doc = documents.find((d) => d.code === code)
-    return doc ? doc.status : 'missing'
+    return doc ? effectiveStatus(doc, template, now) : 'missing'
   })
 
   if (states.every((s) => READY_DOC_STATUSES.has(s))) return 'ready'
@@ -113,7 +118,8 @@ function reviewStatus(
   documents: Document[],
   errorCount: number,
   template: VisaTypeTemplate | undefined,
-  context: ApplicabilityContext
+  context: ApplicabilityContext,
+  now: Date
 ): TaskStatus {
   if (errorCount > 0) return 'needsAttention'
   // Effective requiredness. `TasksInput` already carried the template; reading
@@ -123,21 +129,34 @@ function reviewStatus(
     template ? countsTowardReadiness(d, template, context) : d.required
   )
   if (required.length === 0) return 'notStarted'
-  const allReady = required.every((d) => READY_DOC_STATUSES.has(d.status))
+  const allReady = required.every((d) =>
+    READY_DOC_STATUSES.has(effectiveStatus(d, template, now))
+  )
   return allReady ? 'ready' : 'inProgress'
 }
 
-/** Sponsor-evidence status: findings first, then the sponsor documents. */
+/**
+ * Sponsor-evidence status: findings first, then the sponsor documents this
+ * applicant is actually asked for — including one with no record yet, which the
+ * checklist already lists as missing.
+ */
 function sponsorStatus(
   documents: Document[],
-  findings: ValidationFinding[]
+  findings: ValidationFinding[],
+  applicableCodes: Set<string>,
+  template: VisaTypeTemplate | undefined,
+  now: Date
 ): TaskStatus {
   if (findings.some((f) => f.ruleId.startsWith('sponsor.')))
     return 'needsAttention'
-  const docs = documents.filter((d) => SPONSOR_EVIDENCE_CODES.includes(d.code))
-  if (docs.length === 0) return 'notStarted'
-  if (docs.every((d) => READY_DOC_STATUSES.has(d.status))) return 'ready'
-  return 'inProgress'
+  const status = docStatusFor(
+    SPONSOR_EVIDENCE_CODES,
+    documents,
+    applicableCodes,
+    template,
+    now
+  )
+  return status === 'notApplicable' ? 'notStarted' : status
 }
 
 function isComplete(status: TaskStatus): boolean {
@@ -212,8 +231,14 @@ export function deriveTasks(input: TasksInput, now: Date): PreparationTask[] {
   for (const item of resolveTimelinePolicy(template)) {
     const status =
       item.id === 'final-review'
-        ? reviewStatus(documents, errorCount, template, context)
-        : docStatusFor(item.relatedDocuments, documents, applicableCodes)
+        ? reviewStatus(documents, errorCount, template, context, now)
+        : docStatusFor(
+            item.relatedDocuments,
+            documents,
+            applicableCodes,
+            template,
+            now
+          )
     const targetDate = targetFor(item.leadDays)
     const band = bandFor(targetDate, status, item.leadDays)
     tasks.push({
@@ -231,13 +256,17 @@ export function deriveTasks(input: TasksInput, now: Date): PreparationTask[] {
   }
 
   // Derived pre-travel task: organise the dossier a few days before departure.
-  // Only when a trip exists; a VisaFlow default of 3 days before travel.
+  // Only when a trip exists; a VisaFlow default of 3 days before travel. Without
+  // an appointment the plan promises an order and no dates, so this has none.
   if (tripEntryIso) {
-    const targetDate = toIsoDay(subDays(parseISO(tripEntryIso), 3))
-    const status = reviewStatus(documents, errorCount, template, context)
-    const band = appointmentIso
-      ? classifyBand(targetDate, status, now, appointmentIso, tripEntryIso)
-      : relativePhase(1)
+    const targetDate = appointmentIso
+      ? toIsoDay(subDays(parseISO(tripEntryIso), 3))
+      : null
+    const status = reviewStatus(documents, errorCount, template, context, now)
+    const band =
+      appointmentIso && targetDate
+        ? classifyBand(targetDate, status, now, appointmentIso, tripEntryIso)
+        : relativePhase(1)
     tasks.push({
       id: 'task-travel-prep',
       titleKey: 'timeline:derived.travelPrep.title',
@@ -254,7 +283,13 @@ export function deriveTasks(input: TasksInput, now: Date): PreparationTask[] {
   // Derived (non-milestone) sponsor-evidence task, only when a sponsor funds the trip.
   const source = application?.financing?.source
   if (source === 'sponsor' || source === 'mixed') {
-    const status = sponsorStatus(documents, findings)
+    const status = sponsorStatus(
+      documents,
+      findings,
+      applicableCodes,
+      template,
+      now
+    )
     const targetDate = targetFor(SPONSOR_EVIDENCE_LEAD_DAYS)
     const band = bandFor(targetDate, status, SPONSOR_EVIDENCE_LEAD_DAYS)
     tasks.push({
@@ -278,11 +313,14 @@ export interface TaskBandGroup {
   tasks: PreparationTask[]
 }
 
-/** Group tasks into bands in display order; non-empty bands only. */
+/**
+ * Group tasks into bands in display order; non-empty bands only. A task that does
+ * not apply is not work, so it is never placed under "Start now" or any band.
+ */
 export function groupTasksByBand(tasks: PreparationTask[]): TaskBandGroup[] {
   return BAND_ORDER.map((band) => ({
     band,
-    tasks: tasks.filter((t) => t.band === band),
+    tasks: tasks.filter((t) => t.band === band && t.status !== 'notApplicable'),
   })).filter((g) => g.tasks.length > 0)
 }
 

@@ -27,7 +27,7 @@
     "nextMilestoneEmpty": "Henüz yaklaşan tarih yok.",
     "verdict": {
       "not_started": "Henüz başlanmadı",
-      "preparing": "İyi hazırlanıyor",
+      "preparing": "Hazırlık sürüyor",
       "waiting_reservations": "Rezervasyonlar bekleniyor",
       "documents_remaining": "Kalan zorunlu belge: {{count}}",
       "ready_for_appointment": "Randevuya hazır"

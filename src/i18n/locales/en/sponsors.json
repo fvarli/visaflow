@@ -44,7 +44,7 @@
   "editor": {
     "title": "Edit {{name}}",
     "titleNew": "New sponsor",
-    "description": "Record this sponsor's details and evidence. Changes save automatically.",
+    "description": "Record this sponsor's details and evidence.",
     "close": "Close editor",
     "sectionComplete": "Complete",
     "sectionIncomplete": "Incomplete",

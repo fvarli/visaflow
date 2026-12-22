@@ -2,7 +2,10 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FileDown, FileUp, FlaskConical } from 'lucide-react'
 import { useDossier } from '@/app/providers/DossierProvider'
-import { useWorkspace } from '@/app/providers/WorkspaceProvider'
+import {
+  useWorkspace,
+  type ImportReport,
+} from '@/app/providers/WorkspaceProvider'
 import { Button } from '@/components/ui/button'
 import { GuidanceNote } from '@/components/ui/guidance-note'
 import { Separator } from '@/components/ui/separator'
@@ -26,7 +29,7 @@ export function ImportExportSection() {
   const fileRef = useRef<HTMLInputElement>(null)
   const [feedback, setFeedback] = useState<string | null>(null)
 
-  const doLoad = async (data: PartialDossierImport, omitted: number) => {
+  const doLoad = async (data: PartialDossierImport, omitted: ImportReport) => {
     // Additive: importing adds a dossier to the workspace rather than replacing
     // the open one, so nothing can be lost by importing (ADR-036).
     const imported = await adoptImported(
@@ -61,7 +64,10 @@ export function ImportExportSection() {
       setFeedback(t('importExport.importError'))
       return
     }
-    void doLoad(result.data, result.omitted ?? 0)
+    void doLoad(result.data, {
+      count: result.omitted ?? 0,
+      areas: result.omittedAreas ?? [],
+    })
   }
 
   const onFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {

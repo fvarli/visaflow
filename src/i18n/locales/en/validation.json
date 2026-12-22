@@ -244,6 +244,11 @@
       "title": "First entry country may not match transport",
       "description": "Declared first entry country ({{declared}}) does not match the first transport arrival ({{actual}}).",
       "action": "Verify the first entry country matches your transport reservations."
+    },
+    "dossierDestinationMismatch": {
+      "title": "The trip does not match the dossier's country",
+      "description": "This dossier is prepared for {{destination}}, but the trip's main destination appears to be {{main}}.",
+      "action": "Check the route and the main destination. If the trip is right, confirm which country the application belongs to."
     }
   }
 }

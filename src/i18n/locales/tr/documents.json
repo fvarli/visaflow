@@ -119,7 +119,8 @@
     "superseded": {
       "body": "Bu gereklilik, siz belgeyi hazır olarak işaretlediğinizden bu yana daha fazlasını istiyor. Belgeniz dosyanızda duruyor; yalnızca tek başına tamamlanmış sayılmıyor. Yukarıda ne istendiğine bakın, sonra yeniden onaylayın.",
       "action": "Yeniden hazır olarak onayla"
-    }
+    },
+    "expired": "Bu belgenin kayıtlı geçerlilik tarihi geçti; bu yüzden hazır sayılmıyor. Yeni bir belge alın ve geçerlilik tarihini güncelleyin."
   },
   "add": {
     "trigger": "Belge ekle",

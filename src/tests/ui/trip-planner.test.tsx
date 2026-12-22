@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { describe, it, expect, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import i18n, {
@@ -216,6 +216,32 @@ describe('Trip planner — review & deep-links', () => {
         level: 2,
         name: i18n.t('trip:steps.insurance.title'),
       })
+    ).toBeInTheDocument()
+  })
+})
+
+describe('Trip planner — dates that cannot be right', () => {
+  const set = (label: string, value: string) => {
+    const field = screen.getByLabelText(new RegExp(`^${label}`))
+    fireEvent.change(field, { target: { value } })
+    fireEvent.blur(field)
+  }
+
+  it('says at the field that the exit is not after the entry, until it is', async () => {
+    renderTrip(SEED, '/trip?step=dates')
+    const message = i18n.t('trip:errors.exitNotAfterEntry')
+    set(i18n.t('trip:dates.entryDate'), '2027-06-10')
+    set(i18n.t('trip:dates.exitDate'), '2027-06-01')
+    expect(await screen.findByText(message)).toBeInTheDocument()
+    set(i18n.t('trip:dates.entryDate'), '2027-05-20')
+    expect(screen.queryByText(message)).not.toBeInTheDocument()
+  })
+
+  it('asks to check an implausible year', async () => {
+    renderTrip(SEED, '/trip?step=dates')
+    set(i18n.t('trip:dates.exitDate'), '9999-06-01')
+    expect(
+      await screen.findByText(i18n.t('trip:errors.dateImplausible'))
     ).toBeInTheDocument()
   })
 })

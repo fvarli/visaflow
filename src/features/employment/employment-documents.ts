@@ -1,5 +1,6 @@
 import { buildDocumentReadiness } from '@/features/readiness/document-readiness'
 import type { DocumentReadiness } from '@/features/readiness/readiness-types'
+import { effectiveStatus } from '@/features/documents/document-semantics'
 import { applicableRequirements } from '@/features/documents/template-sync'
 import type { Document } from '@/domain/schemas/document.schema'
 import type { ApplicabilityContext, VisaTypeTemplate } from '@/config/types'
@@ -10,7 +11,7 @@ import type { DocumentStatus, OwnerType } from '@/domain/types/common'
  * Documents feature. It re-uses the canonical helpers (`buildDocumentBuckets5`,
  * `applicableRequirements`) rather than re-implementing bucketing or
  * country-template applicability, and it never becomes a second document-status
- * store: statuses come straight from the dossier `Document` instances (ADR-026).
+ * store: statuses are the effective status of the dossier `Document` instances (ADR-026).
  */
 
 /** A `Document.status`, plus the "template requirement not yet instantiated" case. */
@@ -83,7 +84,9 @@ export function buildEmploymentDocuments(
       nameKey: req.nameKey,
       required: req.required,
       ownerType: req.ownerType,
-      status: instance ? instance.status : 'not_instantiated',
+      status: instance
+        ? effectiveStatus(instance, template)
+        : 'not_instantiated',
       docId: instance ? instance.id : null,
     }
   })

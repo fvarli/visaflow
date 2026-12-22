@@ -27,7 +27,7 @@
     "nextMilestoneEmpty": "No upcoming dates yet.",
     "verdict": {
       "not_started": "Not started yet",
-      "preparing": "Preparing well",
+      "preparing": "In preparation",
       "waiting_reservations": "Waiting for reservations",
       "documents_remaining": "Required documents remaining: {{count}}",
       "ready_for_appointment": "Ready for your appointment"

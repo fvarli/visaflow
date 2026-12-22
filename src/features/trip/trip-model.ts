@@ -94,8 +94,8 @@ const INSURANCE_GAP_IDS = [
 ]
 
 function daysUntil(iso: string | null | undefined, now: Date): number | null {
-  if (!iso) return null
-  return differenceInCalendarDays(parseISO(iso), now)
+  const day = usableDate(iso)
+  return day ? differenceInCalendarDays(parseISO(day), now) : null
 }
 
 export function buildTripModel(input: TripModelInput, now: Date): TripModel {
