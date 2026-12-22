@@ -49,13 +49,29 @@ git clone https://github.com/fvarli/visaflow.git
 cd visaflow
 
 # Install dependencies
-pnpm install
+pnpm install --frozen-lockfile
 
 # Verify installation
 pnpm typecheck && pnpm test && pnpm build
 ```
 
 All commands should succeed.
+
+## Moving the project to another machine
+
+Everything needed is in the Git repository. Do not copy browser profiles, saved dossiers, `.env` files or
+tokens; sign in to GitHub again there with `gh auth login`.
+
+- [ ] Record what the machine is: `uname -srm`, `cat /etc/os-release`, `nproc`, `free -h`, `df -h ~`.
+- [ ] Node 22 or newer (CI uses 22) and pnpm 11.15.1 through Corepack.
+- [ ] Clone the canonical repository, `pnpm install --frozen-lockfile`, and set `git config user.name` and
+      `user.email` to the project's identity.
+- [ ] `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build` pass.
+- [ ] Google Chrome or Chromium installed; `google-chrome --version` answers. `scripts/qa-cdp.mjs`
+      drives it directly, with no extension or Playwright.
+- [ ] `node scripts/smoke.mjs` ends with `SMOKE OK`. Note peak memory with `free -m` while it runs.
+- [ ] Keep to one Chrome session until that number shows there is room for more.
+- [ ] Test the live site at the same production address as everyone else. Never publish a second one.
 
 ## Development Server
 
@@ -73,7 +89,6 @@ Recommended extensions:
 - ESLint
 - Prettier - Code formatter
 - Tailwind CSS IntelliSense
-- TypeScript Vue Plugin (Volar) - for better TS support
 
 Settings (`.vscode/settings.json`):
 ```json
@@ -123,8 +138,8 @@ nvm install 22 && nvm use 22    # package.json requires Node >=22
 ### Package install fails
 
 ```bash
-rm -rf node_modules pnpm-lock.yaml
-pnpm install
+rm -rf node_modules     # keep pnpm-lock.yaml: it pins the tested versions
+pnpm install --frozen-lockfile
 ```
 
 ### TypeScript errors in IDE

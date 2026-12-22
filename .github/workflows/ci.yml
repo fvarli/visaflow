@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # Verifies and deploys the current main without a new commit.
+  workflow_dispatch:
 
 # Cancel superseded pull-request runs; a stale result is not worth the minutes.
 # Never on main, where the run being cancelled could be halfway through a deploy.
@@ -78,7 +80,9 @@ jobs:
   deploy:
     name: Deploy
     needs: verify
-    if: github.event_name == 'push' && vars.PRODUCTION_ORIGIN != ''
+    if: >-
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+      vars.PRODUCTION_ORIGIN != ''
     runs-on: ubuntu-latest
     environment:
       name: production

@@ -861,29 +861,31 @@ A separate agent tested without seeing the fixes' reasoning: two full rounds, th
 Also good: switching dossiers, two tabs editing one dossier (conflict dialog), deletion in another tab,
 the example dossier, English at 390 px, A4 print.
 
+### Fixed in Iteration 39
+
+Each has a regression test unless noted; not yet re-checked by an independent tester.
+
+- **P2** Trip to another country than the dossier's; expired documents counted as ready; "Preparing well"
+  at 0%; the four misleading pieces of timeline guidance; impossible dates at the trip fields; an import
+  notice that did not say where something was lost.
+- **P3** "NaN" nights from an unusable stored date; pages claiming session-only work is saved (wording
+  only, no test).
+- **Suspected** timeline/checklist disagreement about sponsor letters: the timeline now looks at the same
+  applicable documents as the checklist. The original case was never reproduced.
+
 ### Open
 
-No P0 or P1.
+No P0, P1 or known P2.
 
-- **P2** The whole trip can be to another country than the dossier's without a warning.
-- **P2** An expired document still counts as ready, and the dashboard says "Preparing well" at 0%.
-- **P2** Timeline guidance: identity is "Ready" before it is started; without an appointment, the print
-  milestone counts from the trip; "Request employer documents" says start now when not applicable;
-  "Recommended window" can appear without a window.
-- **P2** Impossible dates (exit before entry, years 0002 or 9999) get no message at the field.
-- **P2** The import notice counts what was left out but does not name it.
 - **P3** Someone who is asked and still leaves may lose that edit (4 of 18). The save on the way out is best
   effort, so nothing should promise that it is kept.
-- **P3** An impossible stored date shows "NaN gece".
 - **P3** An old import notice stays above a failed import, and the sidebar import dialog shows the
   technical text "root: Expected a JSON object".
 - **P3** Removing a stop, transport or hotel does not ask first; browser Back leaves the Trip page.
-- **P3** The session-only page still says the work is saved; the phone header has no save status.
+- **P3** The phone header has no save status. Problems and session-only are shown in the page notice.
 - **P3** The Documents search shrinks at 1280 px; long unbroken names overflow.
 - **P3** Wording: mixed "sen" and "siz", page names, missing insurance called a "conflict", and "No
   approved leave dates" has no link to fix it.
-- **Suspected, not reproduced:** with mixed funding, the Timeline and the checklist disagree about
-  sponsor letters.
 
 ### Not tested
 
@@ -896,3 +898,23 @@ tabs, and printing with many sponsors or very long names.
 in this session's runs; it was confirmed from its log for the later ones. The harness now reports a
 dead page. Run one browser at a time and check `free -m` first, because it can close the owner's own
 tabs as well.
+
+---
+
+## Production QA — to run on the live address (M40)
+
+**Not run: nothing is deployed yet.** For an independent tester who does not edit code or Git, on a
+machine with enough free memory. Synthetic data only. Record what ran and what did not; a narrow
+desktop window is not a real phone.
+
+1. `node scripts/smoke.mjs --url https://visaflow.ferzendervarli.com` ends with `SMOKE OK`.
+2. The address serves HTTPS with a valid certificate, `http://` redirects, and a deep link such as
+   `/review/print` opens directly.
+3. Response headers match `public/_headers`; the page contains no Cloudflare analytics script; the network
+   panel shows no request to another host.
+4. For `company_owner`, `employee` and `independent_professional`, in Turkish and English: empty browser →
+   dossier → trip → documents → reload → export → import into a fresh profile → same checklist.
+5. The Iteration 39 fixes above, each by hand.
+6. Two tabs on one dossier; session-only; a damaged import file; print to A4 PDF.
+7. Real iPhone (Safari) and Android (Chrome); desktop Firefox and Safari; one screen reader.
+8. Rollback rehearsal: [deployment.md](./deployment.md#rehearsing-a-rollback).

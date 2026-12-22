@@ -1,6 +1,6 @@
 # Session Handoff — Current State
 
-**Updated:** 2026-12-22 14:45:26 Europe/Istanbul (UTC+03:00), Iteration 38.
+**Updated:** 2026-12-22 18:40:18 Europe/Istanbul (UTC+03:00), Iteration 39.
 
 This file says what is true **now**. It is rewritten in place each session and kept under 300 lines.
 History is in [session-handoff-archive.md](./session-handoff-archive.md) (never read in full), the
@@ -14,20 +14,20 @@ Personal data stays in the user's browser (IndexedDB) or in JSON files they expo
 **Objective:** the Germany-first short-stay tourism checklist in reliable production use. Greece
 improvements and further countries come after launch.
 
-**Stage: ready to deploy, not launched.** The defects that blocked launch are fixed. Nothing is
-published, because the permanent address and the hosting account need the owner (section 6).
+**Stage: ready to deploy, not launched.** The permanent address is confirmed. Publishing waits only for
+the owner's Cloudflare token and account ID (section 6).
 
 ## 2. Baseline
 
 | Item | Value |
 |---|---|
 | Canonical branch | `main`; no other branches, open PRs or stashes |
-| Baseline this session started from | `e0d904f0dc9eb41db8e60693b343d73d34a6bc80`, CI run `51001261946` success |
-| Last product-code commit | `61c3e930749df730af04546d06b2989cf1af66cb` |
-| Tests | 2244/2244 in 120 files, 0 `act` warnings |
-| Lint | 0 errors, 147 accepted warnings |
-| Browser smoke | 57/57 checks on the production build (`node scripts/smoke.mjs`) |
-| CI on the last product-code commit | Run `51047971863`: success, browser smoke test included; deploy skipped (no address yet) |
+| Baseline this session started from | `c26d4d5d60f0f7315ddfbb7b9e6d0da29831251f`, CI run `51049195719` success |
+| Last product-code commit | `13eacfaea52e183c7922bb06a93aa6e940850571` |
+| Tests | 2263/2263 in 121 files |
+| Lint | 0 errors; the accepted warnings remain |
+| Browser smoke | `SMOKE OK` on the local production build (`node scripts/smoke.mjs`) |
+| CI | Verify passes on GitHub Actions; look up the current SHA as below |
 
 A commit cannot contain its own SHA: take the current one from `git log -1`, and its CI result from
 `gh run list -c "$(git rev-parse HEAD)"`.
@@ -68,14 +68,13 @@ Results, and what was checked independently: [manual-qa.md](./manual-qa.md#launc
 | **D1** Greece preselected | Fixed: Germany first |
 | **D2** untranslated error pages | Fixed |
 | **D3** currency added by import | Fixed |
-| **B3** no hosting | Prepared; waits for the owner (section 6) |
+| **B3** no hosting | Prepared, address confirmed; waits for the owner's token (section 6) |
 
 ### Open defects
 
-No P0 or P1. The P2 and P3 list is in
-[manual-qa.md](./manual-qa.md#launch-qa--real-chrome-production-build-iteration-38). Most worth fixing
-first: no warning when the whole trip is to another country, expired documents counted as ready, and
-misleading timeline guidance.
+No P0, P1 or known P2. The P2 list from Iteration 38 was fixed in Iteration 39 with regression tests; an
+independent tester has not re-checked it. The remaining P3 list is in
+[manual-qa.md](./manual-qa.md#launch-qa--real-chrome-production-build-iteration-38).
 
 ## 5. Greece
 
@@ -100,16 +99,20 @@ Ready in the repository and described in [deployment.md](./deployment.md):
   host**, so treat the first run as a test.
 - `.github/workflows/rollback.yml`: puts an earlier version back at the same address.
 
-**Proposed address:** `https://visaflow.ferzendervarli.com`. The domain's DNS is on Cloudflare and that
-name was unused on 2026-12-22. The address cannot change later without stranding saved dossiers.
+**Permanent address:** `https://visaflow.ferzendervarli.com`, confirmed by the owner on 2026-12-22. The
+name had no DNS record that day. It cannot change later without stranding saved dossiers.
+
+The `PRODUCTION_ORIGIN` repository variable is set to that address. Until the two secrets exist, a push to
+`main` therefore passes Verify and fails Deploy, publishing nothing. Check with `gh variable list` and
+`gh secret list` (names only).
 
 ### Owner-only actions
 
-1. Confirm the permanent address.
-2. Create a Cloudflare API token from the **Edit Cloudflare Workers** template, for that account and zone.
-3. Run `gh secret set CLOUDFLARE_API_TOKEN`, `gh secret set CLOUDFLARE_ACCOUNT_ID` and
-   `gh variable set PRODUCTION_ORIGIN --body https://visaflow.ferzendervarli.com`.
-4. Keep Cloudflare Web Analytics from injecting its script on that hostname.
+1. Create the Cloudflare API token, with the permissions listed in
+   [deployment.md](./deployment.md#first-time-setup-owner).
+2. In the owner's own terminal: `gh secret set CLOUDFLARE_API_TOKEN` and
+   `gh secret set CLOUDFLARE_ACCOUNT_ID`.
+3. Keep Cloudflare Web Analytics from injecting its script on that hostname.
 
 Do not use the `firebase` login on the owner's machine: it belongs to another product.
 
@@ -125,12 +128,14 @@ moderate, both `minimatch` inside ESLint, which is never shipped.
 
 ### Authorised, in this order
 
-1. After the owner's actions, push or re-run CI on `main`. Watch the deploy and its live smoke test.
-2. Run the production QA in [manual-qa.md](./manual-qa.md) against the real address, headers included.
-3. Rehearse a rollback with a synthetic dossier saved, and confirm that it survives.
+1. When `gh secret list` shows both secrets, run `gh workflow run ci.yml --ref main`. Watch the deploy and
+   its live smoke test.
+2. Run the [production QA](./manual-qa.md#production-qa--to-run-on-the-live-address-m40) with an independent
+   agent, on the new server if it is ready ([checklist](./fresh-machine-setup.md#moving-the-project-to-another-machine)).
+3. [Rehearse a rollback](./deployment.md#rehearsing-a-rollback) with a synthetic dossier saved.
 4. If no P0 or P1 remains: version bump, release notes and tag. Only then call it launched.
 
-Meanwhile, the open defects in section 4 can be fixed, highest severity first.
+Meanwhile, the open P3 defects can be fixed.
 
 ### Not authorised
 
@@ -156,7 +161,8 @@ normally, record any quota error exactly, and do not investigate limits before t
 
 ## 10. Last session
 
-Iteration 38, 2026-12-22. Fixed the launch blockers and the serious findings of an independent browser
-QA, patched dependencies, added a repeatable browser test, and prepared hosting. Token use: focused
-excerpts, sharded tests and logs kept in files worked; the main waste was repeated builds and browser
-runs, and time lost to test pages the memory watchdog had killed (see ai-workflow.md, Browser checks).
+Iteration 39, 2026-12-22. Fixed the remaining P2 defects, confirmed the address, made CI startable by hand
+so the first deploy needs no commit, and wrote the token, rollback-rehearsal, production QA and new-machine
+instructions. An owner's review package is at `/home/fvarli/relay/visaflow-ai-review.zip`, outside the
+repository. Token use: sharded tests and logs kept in files worked; the main waste was large excerpts read
+twice around a context summary.

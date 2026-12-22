@@ -80,4 +80,6 @@ shared source once the Timeline UX has stabilised (see roadmap).
   appointment-day view is a read-only readiness summary.
 - Document freshness is **factual** — a document is flagged only when its own
   `validUntil`, status, or a validation finding says so.
+- **No appointment, no dates.** Without one the plan gives an order only. Tasks that do not apply are
+  not listed, and identity is ready only when the passport document is.
 - Country-specific notes appear only when genuinely configured (`template.notesKeys`).

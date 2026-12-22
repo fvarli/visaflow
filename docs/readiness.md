@@ -43,6 +43,11 @@ applicable + notApplicable                              === requiredTotal
 The first is why a segmented readiness bar can be drawn honestly: every applicable document occupies
 exactly one visible segment, with no unexplained remainder.
 
+An **expired** document counts as `needsUpdate`. `isExpired` in `document-semantics.ts` is the only
+place that decides it: the document is `ready` or `received` and its recorded `validUntil` is before
+today. The last valid day still counts, and old travel evidence is exempt because an old visa is meant
+to be out of date. Only the derived `effectiveStatus` changes, never the stored status.
+
 ## Readiness is a ratio; the submission checklist is an inventory
 
 These are different questions and must never look like competing progress metrics

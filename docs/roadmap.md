@@ -126,7 +126,7 @@ some time while this section still described it as open ([ADR-046]).
 
 The next thing VisaFlow needs is users, not features. Germany's short-stay checklist is complete, so
 the order is: repair what breaks for someone starting an empty dossier (done 2026-12-22), publish at a
-permanent address, check the live site in a real browser, rehearse a rollback, release. Greece, a third
+permanent address (`https://visaflow.ferzendervarli.com`, confirmed 2026-12-22), check the live site in a real browser, rehearse a rollback, release. Greece, a third
 country and everything below wait until that is done. Where it stands today is in
 [session-handoff.md](./session-handoff.md); how publishing works is in [deployment.md](./deployment.md).
 

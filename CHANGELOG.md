@@ -29,6 +29,14 @@ Notable changes to VisaFlow are documented here. The format is inspired by
 - Text on primary buttons has its intended contrast.
 - The appointment package is readable on a phone; its printed layout is unchanged.
 - Dates in the timeline and dashboard no longer land one day early or late depending on the time zone.
+- **An expired document no longer counts as ready.** Once its recorded validity date has passed, every
+  page treats it as needing an update. What you marked is not rewritten.
+- **A trip to another country than the dossier's gets a warning.** Countries on the way do not.
+- The timeline no longer calls identity ready because a passport number was typed, lists tasks that do
+  not apply, or shows dates and windows it has no appointment to count from.
+- Impossible trip dates are pointed out at the field, and an unusable stored date no longer reads "NaN".
+- An import that leaves something out says which parts of the dossier are affected.
+- Pages no longer say your work is saved when the dossier is session-only.
 - An unknown address or an unexpected failure shows a page in your language with a way back.
 
 ### Changed

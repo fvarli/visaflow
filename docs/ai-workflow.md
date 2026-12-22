@@ -65,6 +65,8 @@ Never read the archive, `decisions.md` or `pnpm-lock.yaml` in full.
   lists as authorised, once its gates pass. A push also deploys when `PRODUCTION_ORIGIN` is set, see
   [deployment.md](./deployment.md). Anything else still needs the owner's word. Use the repository's
   own Git identity. No AI attribution, co-author trailers or assistant signatures of any kind.
+- `pnpm` missing from an agent's shell usually means the Node version is not selected: put the nvm `bin`
+  directory on `PATH` (Node 22 or newer) instead of installing anything.
 - After a push, confirm the live remote SHA and the CI result for that exact SHA before calling the
   work closed.
 

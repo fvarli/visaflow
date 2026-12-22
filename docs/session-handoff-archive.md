@@ -54,6 +54,7 @@ markers is the former `session-handoff.md` as it stood at `1a70576`, byte for by
 | 36 | — | Germany-first MVP launch audit |
 | 37 | 2026-12-22 | Handoff compaction and Germany-first MVP readiness |
 | 38 | 2026-12-22 | Launch blockers fixed, hosting prepared |
+| 39 | 2026-12-22 | Remaining P2 defects fixed, address confirmed |
 
 <!-- ARCHIVE BEGIN: verbatim session-handoff.md @ 1a70576 -->
 # Session Handoff Guide
@@ -2983,3 +2984,19 @@ migration entitlement remain scoped as before.
   Neither has run: the address, account and token need the owner. **Not launched.**
 - Random 30-second browser timeouts were the machine's `earlyoom` watchdog killing Chrome.
 - Results: [manual-qa.md](./manual-qa.md#launch-qa--real-chrome-production-build-iteration-38).
+
+# Iteration 39 — Remaining P2 defects fixed, address confirmed
+
+2026-12-22. Baseline `c26d4d5`; last product-code commit `13eacfa`.
+
+- Expired documents: `isExpired` now feeds the canonical `effectiveStatus`, so readiness, next step,
+  timeline, finance, employment and checklist agree. The stored status is untouched.
+- New warning rule `trip.dossierDestinationMatchesTrip` compares the longest stay with the dossier's
+  country; countries on the way and ties are fine.
+- Timeline: identity follows the passport document, tasks that do not apply are not listed, and a plan
+  without an appointment has no dates.
+- Field messages for impossible trip dates; import notices name the affected parts; unusable stored dates
+  no longer read "NaN"; pages stopped claiming that session-only work is saved.
+- The owner confirmed `https://visaflow.ferzendervarli.com`. `ci.yml` can be started by hand.
+- 2263 tests and the local browser smoke test passed. **Nothing was deployed:** the token and account ID
+  need the owner.
