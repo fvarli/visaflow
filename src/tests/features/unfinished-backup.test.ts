@@ -165,6 +165,7 @@ describe('a stored record this build cannot show', () => {
   it.each([
     ['documents', {}],
     ['documents', [null]],
+    ['documents', [{ id: 'd1', status: 'ready' }]],
     ['sponsors', {}],
     ['application.trip', 'x'],
     ['application.trip.route', {}],

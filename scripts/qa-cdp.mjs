@@ -349,12 +349,19 @@ async function makePage({ browser, targetId, sessionId, on }) {
       if (msg.params.entry.level === 'error') {
         consoleErrors.push(msg.params.entry.text)
       }
+    } else if (msg.method === 'Inspector.targetCrashed') {
+      // Otherwise a killed page only shows up as an unrelated 30-second timeout.
+      console.error(
+        'qa-cdp: the page process died; later timeouts on it follow from that. ' +
+          'Check whether the system ran out of memory.',
+      )
     }
   })
 
   await send('Page.enable')
   await send('Runtime.enable')
   await send('Log.enable')
+  await send('Inspector.enable')
   // A tab created behind another one is backgrounded, and a backgrounded tab
   // neither paints nor runs requestAnimationFrame — the same root cause as the
   // screenshot trap, but it presents as a hang in `settle()` rather than in

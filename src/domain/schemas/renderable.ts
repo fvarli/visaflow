@@ -19,6 +19,10 @@ function isWrongKind(issue: z.core.$ZodIssue): boolean {
   return issue.code === 'invalid_type'
 }
 
+/** The code is the document's identity: without one there is nothing to show. */
+const isDocumentCode = (path: PropertyKey[]) =>
+  path[0] === 'documents' && path[path.length - 1] === 'code'
+
 /**
  * Whether pages can safely be handed this stored payload.
  *
@@ -43,7 +47,9 @@ export function isRenderable(payload: object): boolean {
     )
     // A hole in a list is not an absent answer: every page reads each entry.
     const inList = typeof issue.path[issue.path.length - 1] === 'number'
-    if (value === undefined || value === null) return inList
+    if (value === undefined || value === null) {
+      return inList || isDocumentCode(issue.path)
+    }
     return !Number.isNaN(value)
   })
 }

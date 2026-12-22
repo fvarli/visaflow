@@ -163,6 +163,16 @@ async function open(browser, origin, { locale = 'tr', viewport } = {}) {
     await page.reload()
   }
 
+  /** What to do when the browser asks before leaving; `true` leaves. */
+  const prompts = { seen: 0, leave: true }
+  browser.on((msg) => {
+    if (msg.sessionId !== page.sessionId) return
+    if (msg.method !== 'Page.javascriptDialogOpening') return
+    prompts.seen += 1
+    // Unanswered, it would freeze every page of this browser.
+    void page.send('Page.handleJavaScriptDialog', { accept: prompts.leave })
+  })
+
   const t = translator(locale)
   const wait = async (what, fn, ...rest) => {
     const deadline = Date.now() + 15_000
@@ -188,6 +198,7 @@ async function open(browser, origin, { locale = 'tr', viewport } = {}) {
     t,
     origin,
     requests,
+    prompts,
     async click(key) {
       await wait(`button ${key}`, (x) => Boolean(window.__qa.button(x)), t(key))
       await page.evaluate((x) => window.__qa.button(x).click(), t(key))
@@ -287,7 +298,10 @@ async function open(browser, origin, { locale = 'tr', viewport } = {}) {
     /** Autosave is debounced; wait for it to reach storage, then really reload. */
     async reload() {
       await page.settle(AUTOSAVED)
+      const before = prompts.seen
       await page.reload()
+      if (prompts.seen > before)
+        throw new Error('Asked about work already saved')
       await ui.heading()
     },
     async close() {
@@ -504,6 +518,21 @@ const journey = (occupation) => async (browser, origin, list, shot) => {
     sameBackup(file, await ui.exported())
   )
   await check('every address opens directly', () => sweep(ui))
+  if (viewport) {
+    await ui.page.reload(`${origin}/review/print`)
+    await ui.heading()
+    await shot(ui, `${occupation}-print`)
+    await check('the print page is readable on a phone', async () => {
+      const width = await ui.page.evaluate(() =>
+        Math.min(
+          ...[...document.querySelectorAll('.print-fact > dd')].map(
+            (value) => value.getBoundingClientRect().width
+          )
+        )
+      )
+      return width >= 200 || `values are ${width}px wide`
+    })
+  }
   await ui.page.reload(`${origin}/documents`)
   await ui.heading()
   const checklist = await ui.text()
@@ -597,17 +626,37 @@ const SCENARIOS = {
       return value === '2027-05-01' || value
     })
     await ui.fill('trip:dates.exitDate', '2027-05-08')
-    await ui.page.reload()
-    await check('an edit survives a reload in the same instant', async () => {
+    // The browser only asks someone who has touched the page.
+    await ui.page.send('Input.dispatchKeyEvent', {
+      type: 'keyDown',
+      key: 'Shift',
+    })
+    await ui.page.send('Input.dispatchKeyEvent', {
+      type: 'keyUp',
+      key: 'Shift',
+    })
+    await ui.fill('trip:dates.exitDate', '2027-05-09')
+    await check('reloading over an unsaved edit asks first', async () => {
+      ui.prompts.leave = false
+      await ui.page.send('Page.reload')
+      const until = Date.now() + 5000
+      while (ui.prompts.seen === 0 && Date.now() < until) {
+        await new Promise((r) => setTimeout(r, 50))
+      }
+      ui.prompts.leave = true
+      if (ui.prompts.seen !== 1) return `asked ${ui.prompts.seen} times`
+      return true
+    })
+    await ui.reload()
+    await check('and staying saves it', async () => {
       await ui.page.settle(500)
       const value = await ui.page.evaluate(
         (x) => window.__qa.field(x)?.value,
         ui.t('trip:dates.exitDate')
       )
-      return value === '2027-05-08' || `exit date is "${value}"`
+      return value === '2027-05-09' || `exit date is "${value}"`
     })
-    await ui.reload()
-    await check('and is still there after a reload', async () => {
+    await check('the first date is still there after a reload', async () => {
       await ui.page.settle(500)
       return ui.page.evaluate(
         (x) => window.__qa.field(x)?.value === '2027-05-01',
@@ -638,6 +687,7 @@ const SCENARIOS = {
               for (const [index, damage] of [
                 { documents: {} },
                 { documents: [null] },
+                { documents: [{ id: 'd1', status: 'ready' }] },
                 { sponsors: {} },
               ].entries()) {
                 const copy = structuredClone(all.result[0])
@@ -659,7 +709,7 @@ const SCENARIOS = {
     await check('the damaged ones are listed, not hidden', async () => {
       const found =
         (await ui.text()).split(ui.t('workspace:card.unreadable')).length - 1
-      return found === 3 || `${found} listed`
+      return found === 4 || `${found} listed`
     })
     await check('no console error, no foreign request', () => quiet(ui))
     await ui.close()

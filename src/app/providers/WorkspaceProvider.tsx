@@ -526,24 +526,6 @@ export function WorkspaceProvider({
     }
   }, [repo, state, activeId, sessionOnly, conflict, writeNow])
 
-  // A tab being hidden or closed is the moment a debounce would lose work.
-  useEffect(() => {
-    const onHide = () => {
-      if (pendingRef.current) void flush()
-    }
-    // On a reload `pagehide` comes too late: the page is torn down before the
-    // write commits. `beforeunload` comes while the next page is still being
-    // fetched. Nothing is cancelled here, so the browser asks no question.
-    window.addEventListener('beforeunload', onHide)
-    window.addEventListener('pagehide', onHide)
-    document.addEventListener('visibilitychange', onHide)
-    return () => {
-      window.removeEventListener('beforeunload', onHide)
-      window.removeEventListener('pagehide', onHide)
-      document.removeEventListener('visibilitychange', onHide)
-    }
-  }, [flush])
-
   /**
    * Claim a new workspace slot for whatever is about to be in the editor.
    *
@@ -599,6 +581,37 @@ export function WorkspaceProvider({
     if (sessionOnlyRef.current) return 'session-only'
     return null
   }, [currentPayload])
+
+  // A tab being hidden or closed is the moment a debounce would lose work.
+  useEffect(() => {
+    const onHide = () => {
+      if (pendingRef.current) void flush()
+    }
+    /**
+     * A write started here may not commit before the page is gone, so starting
+     * it is not enough: while work is not in storage yet, the browser asks
+     * before leaving. Staying for a moment is all it takes to be saved.
+     *
+     * Only then. A session-only dossier is never asked about here: staying
+     * would not save it, and the prompt would promise a rescue (ADR-039).
+     */
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      const unsaved =
+        pendingRef.current !== null || statusRef.current === 'saving'
+      onHide()
+      if (unsaved && hasMeaningfulContent(currentPayload())) {
+        event.preventDefault()
+      }
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    window.addEventListener('pagehide', onHide)
+    document.addEventListener('visibilitychange', onHide)
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload)
+      window.removeEventListener('pagehide', onHide)
+      document.removeEventListener('visibilitychange', onHide)
+    }
+  }, [flush, currentPayload])
 
   /**
    * Refuse to replace work that is not in storage, and remember what was wanted.

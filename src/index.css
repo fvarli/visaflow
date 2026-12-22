@@ -703,6 +703,22 @@
     opacity: 0.85;
   }
 
+  /* A phone has no room for two columns; paper always does. */
+  @media screen and (max-width: 40rem) {
+    .print-facts {
+      grid-template-columns: 1fr;
+    }
+
+    .print-fact > dt {
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+
+    .print-fact > dd {
+      padding-top: 0;
+    }
+  }
+
   /* Absence is stated, never left blank — a blank line reads as an omission. */
   .print-fact-missing {
     font-style: italic;

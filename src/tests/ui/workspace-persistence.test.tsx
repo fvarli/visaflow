@@ -149,7 +149,7 @@ describe('workspace persistence', () => {
     expect(await repo.list()).toHaveLength(1)
   })
 
-  it('saves in the instant before a reload, and never what was undone', async () => {
+  it('asks before a reload would lose an edit, and never saves an undone one', async () => {
     const repo = new MemoryDossierRepository()
     let edit: ReturnType<typeof useDossier> | null = null
     function Editor() {
@@ -180,24 +180,37 @@ describe('workspace persistence', () => {
         edit!.updateApplicant({ lastName })
       })
     }
-    const leave = () =>
-      act(async () => {
-        window.dispatchEvent(new Event('beforeunload'))
+    /** Whether the browser would ask before leaving. */
+    const leave = async () => {
+      const event = new Event('beforeunload', { cancelable: true })
+      await act(async () => {
+        window.dispatchEvent(event)
         await Promise.resolve()
       })
+      return event.defaultPrevented
+    }
 
     type('Undone')
     expect(screen.getByTestId('status')).toHaveTextContent('saving')
     type(original)
     expect(screen.getByTestId('status')).toHaveTextContent('saved')
-    await leave()
+    expect(await leave()).toBe(false)
     expect(await saved()).toBe(original)
 
     type('Latest')
-    await leave()
+    expect(await leave()).toBe(true)
     await waitFor(async () => {
       expect(await saved()).toBe('Latest')
+      expect(screen.getByTestId('status')).toHaveTextContent('saved')
     })
+    expect(await leave()).toBe(false)
+
+    // Staying would not save this one, so nothing is promised (ADR-039).
+    await act(() =>
+      workspace().adoptImported(payloadOf(partiallyPrepared), true)
+    )
+    type('Session')
+    expect(await leave()).toBe(false)
   })
 
   it('imports as a NEW dossier rather than replacing the open one', async () => {
