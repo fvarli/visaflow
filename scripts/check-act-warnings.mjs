@@ -20,7 +20,9 @@ const SIGNATURE = 'was not wrapped in act('
 
 const child = spawn(
   'pnpm',
-  ['vitest', 'run', '--reporter=verbose'],
+  // Extra arguments reach Vitest, so a machine short of memory can run this as
+  // `--shard=1/2 --maxWorkers=3` and `--shard=2/2 …` instead of all at once.
+  ['vitest', 'run', '--reporter=verbose', ...process.argv.slice(2)],
   { stdio: ['ignore', 'pipe', 'pipe'], shell: false }
 )
 

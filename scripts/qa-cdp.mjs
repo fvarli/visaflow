@@ -195,7 +195,10 @@ export async function launchChrome({
         while (exited === null && Date.now() < gone) await sleep(50)
         if (exited === null) child.kill('SIGKILL')
       }
-      if (removeProfile) rmSync(profileDir, { recursive: true, force: true })
+      // Chrome's helpers can still be writing for a moment after it exits.
+      if (removeProfile) {
+        rmSync(profileDir, { recursive: true, force: true, maxRetries: 10 })
+      }
     },
   }
 }
@@ -279,8 +282,12 @@ export async function connect(wsUrl, { timeoutMs = 30_000 } = {}) {
     get pages() {
       return [...pages]
     },
-    async newPage(url = 'about:blank', opts = {}) {
-      const { targetId } = await send('Target.createTarget', { url })
+    /** Pass a `browserContextId` for a page with storage of its own. */
+    async newPage(url = 'about:blank', { browserContextId, ...opts } = {}) {
+      const { targetId } = await send('Target.createTarget', {
+        url,
+        ...(browserContextId && { browserContextId }),
+      })
       const { sessionId } = await send('Target.attachToTarget', {
         targetId,
         flatten: true,
@@ -395,12 +402,16 @@ async function makePage({ browser, targetId, sessionId, on }) {
      * accident; `goto` is the default.
      */
     async reload(url, { waitUntilIdleMs = 400 } = {}) {
+      // Listen first: a page served from this machine can finish loading before
+      // the reply to the command that started it.
+      const loaded = page.waitForLoad()
+      loaded.catch(() => {})
       if (url) {
         await send('Page.navigate', { url })
       } else {
         await send('Page.reload')
       }
-      await page.waitForLoad()
+      await loaded
       await sleep(waitUntilIdleMs)
     },
 
@@ -410,8 +421,7 @@ async function makePage({ browser, targetId, sessionId, on }) {
           const detach = on((msg) => {
             if (
               msg.sessionId === sessionId &&
-              (msg.method === 'Page.loadEventFired' ||
-                msg.method === 'Page.frameStoppedLoading')
+              msg.method === 'Page.loadEventFired'
             ) {
               detach()
               resolve()
