@@ -167,5 +167,17 @@
     "search": "Search countries",
     "empty": "No countries found",
     "clear": "Clear selection"
+  },
+  "errorPages": {
+    "notFound": {
+      "title": "Page not found",
+      "description": "There is nothing at this address. Your dossiers are not affected."
+    },
+    "crash": {
+      "title": "This page could not be shown",
+      "description": "Something went wrong while showing it, or a newer version of VisaFlow has been published. Reload to try again; anything already saved in this browser is still here.",
+      "reload": "Reload page",
+      "sessionOnly": "If this dossier is session only, export a backup from Settings before you reload."
+    }
   }
 }

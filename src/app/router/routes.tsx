@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { DashboardSkeleton } from '@/components/dashboard/DashboardSkeleton'
 import { useDossier } from '@/app/providers/DossierProvider'
 import { useWorkspace } from '@/app/providers/WorkspaceProvider'
+import { NotFoundPage, PageCrash } from '@/components/ErrorPages'
 import { firstRunTarget } from '@/features/onboarding/onboarding-model'
 
 const WelcomePage = lazy(() => import('@/pages/WelcomePage'))
@@ -97,130 +98,140 @@ export const router = createBrowserRouter([
   {
     path: '/',
     element: <AppLayout />,
+    // The shell itself failing is the only way to reach this one.
+    errorElement: <PageCrash standalone />,
     children: [
       {
-        index: true,
-        element: <FirstRunRedirect />,
-      },
-      {
-        path: 'welcome',
-        element: (
-          <LazyPage>
-            <WelcomePage />
-          </LazyPage>
-        ),
-      },
-      {
-        path: 'dashboard',
-        element: (
-          <LazyPage fallback={<DashboardSkeleton />}>
-            <DashboardPage />
-          </LazyPage>
-        ),
-      },
-      {
-        path: 'applicant',
-        element: (
-          <LazyPage>
-            <ApplicantPage />
-          </LazyPage>
-        ),
-      },
-      {
-        path: 'trip',
-        element: (
-          <LazyPage>
-            <TripPage />
-          </LazyPage>
-        ),
-      },
-      {
-        path: 'employment',
-        element: (
-          <LazyPage>
-            <EmploymentPage />
-          </LazyPage>
-        ),
-      },
-      {
-        path: 'finance',
-        element: (
-          <LazyPage>
-            <FinancePage />
-          </LazyPage>
-        ),
-      },
-      {
-        path: 'sponsors',
-        element: (
-          <LazyPage>
-            <SponsorsPage />
-          </LazyPage>
-        ),
-      },
-      {
-        path: 'documents',
-        element: (
-          <LazyPage>
-            <DocumentsPage />
-          </LazyPage>
-        ),
-      },
-      {
-        path: 'timeline',
-        element: (
-          <LazyPage>
-            <TimelinePage />
-          </LazyPage>
-        ),
-      },
-      {
-        path: 'consistency-checks',
-        element: (
-          <LazyPage>
-            <ConsistencyChecksPage />
-          </LazyPage>
-        ),
-      },
-      {
-        path: 'review',
-        element: (
-          <LazyPage>
-            <ReviewPage />
-          </LazyPage>
-        ),
-      },
-      {
-        path: 'notes',
-        element: (
-          <LazyPage>
-            <NotesPage />
-          </LazyPage>
-        ),
-      },
-      {
-        path: 'dossiers',
-        element: (
-          <LazyPage>
-            <DossiersPage />
-          </LazyPage>
-        ),
-      },
-      {
-        path: 'settings',
-        element: (
-          <LazyPage>
-            <SettingsPage />
-          </LazyPage>
-        ),
-      },
-      {
-        path: 'playground',
-        element: (
-          <LazyPage>
-            <PlaygroundPage />
-          </LazyPage>
-        ),
+        // Inside the shell, so a page that crashes leaves the navigation, the
+        // open dossier and the way to a backup standing.
+        errorElement: <PageCrash />,
+        children: [
+          {
+            index: true,
+            element: <FirstRunRedirect />,
+          },
+          {
+            path: 'welcome',
+            element: (
+              <LazyPage>
+                <WelcomePage />
+              </LazyPage>
+            ),
+          },
+          {
+            path: 'dashboard',
+            element: (
+              <LazyPage fallback={<DashboardSkeleton />}>
+                <DashboardPage />
+              </LazyPage>
+            ),
+          },
+          {
+            path: 'applicant',
+            element: (
+              <LazyPage>
+                <ApplicantPage />
+              </LazyPage>
+            ),
+          },
+          {
+            path: 'trip',
+            element: (
+              <LazyPage>
+                <TripPage />
+              </LazyPage>
+            ),
+          },
+          {
+            path: 'employment',
+            element: (
+              <LazyPage>
+                <EmploymentPage />
+              </LazyPage>
+            ),
+          },
+          {
+            path: 'finance',
+            element: (
+              <LazyPage>
+                <FinancePage />
+              </LazyPage>
+            ),
+          },
+          {
+            path: 'sponsors',
+            element: (
+              <LazyPage>
+                <SponsorsPage />
+              </LazyPage>
+            ),
+          },
+          {
+            path: 'documents',
+            element: (
+              <LazyPage>
+                <DocumentsPage />
+              </LazyPage>
+            ),
+          },
+          {
+            path: 'timeline',
+            element: (
+              <LazyPage>
+                <TimelinePage />
+              </LazyPage>
+            ),
+          },
+          {
+            path: 'consistency-checks',
+            element: (
+              <LazyPage>
+                <ConsistencyChecksPage />
+              </LazyPage>
+            ),
+          },
+          {
+            path: 'review',
+            element: (
+              <LazyPage>
+                <ReviewPage />
+              </LazyPage>
+            ),
+          },
+          {
+            path: 'notes',
+            element: (
+              <LazyPage>
+                <NotesPage />
+              </LazyPage>
+            ),
+          },
+          {
+            path: 'dossiers',
+            element: (
+              <LazyPage>
+                <DossiersPage />
+              </LazyPage>
+            ),
+          },
+          {
+            path: 'settings',
+            element: (
+              <LazyPage>
+                <SettingsPage />
+              </LazyPage>
+            ),
+          },
+          {
+            path: 'playground',
+            element: (
+              <LazyPage>
+                <PlaygroundPage />
+              </LazyPage>
+            ),
+          },
+          { path: '*', element: <NotFoundPage /> },
+        ],
       },
     ],
   },
@@ -240,5 +251,6 @@ export const router = createBrowserRouter([
         <ReviewPrintPage />
       </LazyPage>
     ),
+    errorElement: <PageCrash standalone />,
   },
 ])

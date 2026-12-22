@@ -167,5 +167,17 @@
     "search": "Ülke ara",
     "empty": "Ülke bulunamadı",
     "clear": "Seçimi temizle"
+  },
+  "errorPages": {
+    "notFound": {
+      "title": "Sayfa bulunamadı",
+      "description": "Bu adreste bir şey yok. Dosyalarınız bundan etkilenmedi."
+    },
+    "crash": {
+      "title": "Bu sayfa gösterilemedi",
+      "description": "Sayfa gösterilirken bir sorun oluştu ya da VisaFlow’un yeni bir sürümü yayımlandı. Yeniden denemek için sayfayı yenileyin; bu tarayıcıya kaydedilmiş her şey yerinde duruyor.",
+      "reload": "Sayfayı yenile",
+      "sessionOnly": "Bu dosya yalnızca bu oturum içinse, yenilemeden önce Ayarlar sayfasından yedeğini dışa aktarın."
+    }
   }
 }
