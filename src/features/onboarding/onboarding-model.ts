@@ -86,10 +86,9 @@ export function firstRunTarget(
 /**
  * The destination country a fresh dossier starts with.
  *
- * Greece rather than "the first registered pack": it is the pack this project
- * has verified longest, and a default that reshuffles when a registry entry is
- * added would change what a new user starts with for no reason they could see.
- * Germany is equally available — the onboarding step names every pack from the
- * registry and the picker offers every country.
+ * Germany, because it is the pack the product launches on and the one whose every
+ * requirement is verified. Named rather than "the first registered pack", so
+ * registering a country cannot reshuffle what a new user starts with. Every other
+ * pack stays available in the picker.
  */
-export const DEFAULT_DESTINATION_COUNTRY = 'GR'
+export const DEFAULT_DESTINATION_COUNTRY = 'DE'
