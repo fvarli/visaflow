@@ -82,7 +82,7 @@ export function DocumentsSummary({ readiness }: DocumentsSummaryProps) {
               </p>
             )}
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-3">
               <BucketChip
                 tone="success"
                 count={ready}

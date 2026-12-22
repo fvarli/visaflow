@@ -14,7 +14,7 @@ function DataList({ className, ...props }: React.ComponentProps<'dl'>) {
   return (
     <dl
       data-slot="data-list"
-      className={cn('divide-border grid divide-y', className)}
+      className={cn('divide-border @container grid divide-y', className)}
       {...props}
     />
   )
@@ -49,7 +49,9 @@ function DataListItem({
     <div
       data-slot="data-list-item"
       className={cn(
-        'grid gap-1 py-3 sm:grid-cols-[minmax(0,14rem)_1fr] sm:gap-6',
+        // By the list's own width, not the window's: in a narrow card on a wide
+        // screen the label column left nothing for the value.
+        'grid gap-1 py-3 @md:grid-cols-[minmax(0,14rem)_1fr] @md:gap-6',
         className
       )}
       {...props}

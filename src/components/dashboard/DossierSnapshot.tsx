@@ -52,7 +52,7 @@ export function DossierSnapshot({ items }: DossierSnapshotProps) {
                   <StatusBadge
                     tone={item.tone}
                     dot
-                    className="border-transparent bg-transparent p-0"
+                    className="min-w-0 border-transparent bg-transparent p-0 whitespace-normal"
                   >
                     <span className="text-body text-foreground">{label}</span>
                   </StatusBadge>

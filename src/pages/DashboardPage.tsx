@@ -111,7 +111,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid items-start gap-6 lg:grid-cols-3">
         <div className="flex flex-col gap-6 lg:col-span-2">
           <UpcomingTimeline items={app.upcomingTimeline} />
           <ConsistencyHealth validation={app.validation} />

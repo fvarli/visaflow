@@ -224,7 +224,10 @@ export function AppLayout() {
         // that cannot hold focus leaves it on <body> (ADR-035).
         tabIndex={-1}
         onScroll={handleScroll}
-        className="scrollbar-subtle flex flex-1 flex-col overflow-y-auto"
+        // `relative` keeps visually hidden labels inside this scroller. Without
+        // it they are placed against the document, which then grew thousands of
+        // pixels tall and let the whole app scroll out of view.
+        className="scrollbar-subtle relative flex flex-1 flex-col overflow-y-auto"
       >
         <Header
           onMenuClick={() => setMobileNavOpen(true)}
