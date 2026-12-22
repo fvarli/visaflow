@@ -226,18 +226,22 @@ describe('reading a 1.1.0 dossier under the 1.2.0 build', () => {
 })
 
 describe('why the refusal is a separate list and not a visa status', () => {
-  it('an unknown enum value would cost the applicant their whole record', () => {
-    // The load-bearing reason for the shape (ADR-043). `previousVisas` is
-    // nested inside the applicant, and `importPartial` parses the applicant as
-    // one unit — so a status an older build does not know is not "ignored", it
-    // takes the name, passport and travel history down with it.
+  it('an unknown enum value costs the row it is in, and says so', () => {
+    // The load-bearing reason for the shape (ADR-043): a status an older build
+    // does not know cannot be kept, only dropped. Up to 1.1.0 it took the name,
+    // passport and travel history with it; now it costs one row, counted.
     const file = JSON.parse(JSON.stringify(V1_0)) as typeof V1_0
     const applicant = file.applicant as Record<string, unknown>
     ;(applicant.previousVisas as Record<string, unknown>[])[0]!.status =
       'refused'
 
     const result = importPartial(JSON.stringify(file))
-    expect(result.data?.applicant).toBeUndefined()
+    expect(result.data?.applicant?.passport.number).toBe(
+      (applicant.passport as { number: string }).number
+    )
+    expect(result.data?.applicant?.previousVisas).toHaveLength(
+      (applicant.previousVisas as unknown[]).length - 1
+    )
     expect(result.omitted).toBe(1)
   })
 

@@ -22,9 +22,7 @@ const application = (financing?: Partial<Financing>): Application => ({
   sponsorIds: [],
   documentIds: [],
   notes: [],
-  ...(financing
-    ? { financing: { currency: 'EUR', ...financing } as Financing }
-    : {}),
+  ...(financing ? { financing: { currency: 'EUR', ...financing } } : {}),
 })
 
 describe('finance-wizard — source-aware applicability', () => {

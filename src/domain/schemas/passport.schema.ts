@@ -4,6 +4,12 @@ import {
   CountryCodeSchema,
   PassportTypeSchema,
 } from '../types/common'
+import {
+  DraftCountrySchema,
+  DraftDateSchema,
+  DraftOptionalDateSchema,
+  DraftTextSchema,
+} from './draft.schema'
 
 export const PassportSchema = z.object({
   number: z.string().min(1, 'Passport number is required'),
@@ -11,6 +17,14 @@ export const PassportSchema = z.object({
   expiryDate: DateStringSchema,
   issuingCountry: CountryCodeSchema,
   passportType: PassportTypeSchema.default('ordinary'),
+})
+
+/** A passport as it may stand mid-entry. See `draft.schema.ts`. */
+export const PassportDraftSchema = PassportSchema.extend({
+  number: DraftTextSchema,
+  issueDate: DraftDateSchema,
+  expiryDate: DraftDateSchema,
+  issuingCountry: DraftCountrySchema,
 })
 
 export type Passport = z.infer<typeof PassportSchema>
@@ -23,6 +37,13 @@ export const PreviousVisaSchema = z.object({
   entryCount: z.number().int().positive().optional(),
   status: z.enum(['used', 'unused', 'expired', 'cancelled']).optional(),
   notes: z.string().optional(),
+})
+
+export const PreviousVisaDraftSchema = PreviousVisaSchema.extend({
+  country: DraftCountrySchema,
+  visaType: DraftTextSchema,
+  issueDate: DraftOptionalDateSchema,
+  expiryDate: DraftOptionalDateSchema,
 })
 
 export type PreviousVisa = z.infer<typeof PreviousVisaSchema>
@@ -52,6 +73,11 @@ export const PreviousRefusalSchema = z.object({
   notes: z.string().optional(),
 })
 
+export const PreviousRefusalDraftSchema = PreviousRefusalSchema.extend({
+  country: DraftCountrySchema,
+  refusedOn: DraftOptionalDateSchema,
+})
+
 export type PreviousRefusal = z.infer<typeof PreviousRefusalSchema>
 
 export const TravelHistoryEntrySchema = z.object({
@@ -60,6 +86,12 @@ export const TravelHistoryEntrySchema = z.object({
   exitDate: DateStringSchema.optional(),
   purpose: z.string().optional(),
   visaRequired: z.boolean().optional(),
+})
+
+export const TravelHistoryEntryDraftSchema = TravelHistoryEntrySchema.extend({
+  country: DraftCountrySchema,
+  entryDate: DraftDateSchema,
+  exitDate: DraftOptionalDateSchema,
 })
 
 export type TravelHistoryEntry = z.infer<typeof TravelHistoryEntrySchema>

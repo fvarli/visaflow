@@ -4,6 +4,14 @@ import {
   CountryCodeSchema,
   CurrencySchema,
 } from '../types/common'
+import {
+  DraftAmountSchema,
+  DraftCountrySchema,
+  DraftDateSchema,
+  DraftOptionalCountrySchema,
+  DraftOptionalDateSchema,
+  DraftTextSchema,
+} from './draft.schema'
 
 export const TransportTypeSchema = z.enum([
   'flight',
@@ -99,6 +107,62 @@ export const TripSchema = z.object({
   tripPurpose: z.string().optional(),
   estimatedBudget: z.number().nonnegative().optional(),
   budgetCurrency: CurrencySchema.default('EUR'),
+})
+
+const TransportReservationDraftSchema = TransportReservationSchema.extend({
+  departureDate: DraftDateSchema,
+  departureCity: DraftTextSchema,
+  departureCountry: DraftOptionalCountrySchema,
+  arrivalDate: DraftOptionalDateSchema,
+  arrivalCity: DraftTextSchema,
+  arrivalCountry: DraftOptionalCountrySchema,
+})
+
+const AccommodationReservationDraftSchema =
+  AccommodationReservationSchema.extend({
+    name: DraftTextSchema,
+    city: DraftTextSchema,
+    country: DraftOptionalCountrySchema,
+    checkInDate: DraftDateSchema,
+    checkOutDate: DraftDateSchema,
+  })
+
+const InsuranceDraftSchema = InsuranceSchema.extend({
+  provider: DraftTextSchema,
+  coverageStartDate: DraftDateSchema,
+  coverageEndDate: DraftDateSchema,
+  coverageAmount: DraftAmountSchema,
+})
+
+const RouteStopDraftSchema = RouteStopSchema.extend({
+  city: DraftTextSchema,
+  country: DraftCountrySchema,
+  arrivalDate: DraftDateSchema,
+  departureDate: DraftDateSchema,
+  nights: z
+    .number()
+    .nullable()
+    .default(0)
+    .transform((n) => n ?? 0),
+})
+
+/**
+ * A trip as it may stand mid-entry — down to a single date. Also the source of
+ * the defaults a newly started trip gets (`section-defaults.ts`), which is what
+ * guarantees the three lists always exist.
+ */
+export const TripDraftSchema = TripSchema.extend({
+  entryDate: DraftDateSchema,
+  exitDate: DraftDateSchema,
+  firstEntryCountry: DraftCountrySchema,
+  mainDestinationCountry: DraftCountrySchema,
+  route: z.array(RouteStopDraftSchema).default([]),
+  transportReservations: z.array(TransportReservationDraftSchema).default([]),
+  accommodationReservations: z
+    .array(AccommodationReservationDraftSchema)
+    .default([]),
+  insurance: InsuranceDraftSchema.optional(),
+  estimatedBudget: DraftAmountSchema,
 })
 
 export type Trip = z.infer<typeof TripSchema>

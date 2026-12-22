@@ -1,6 +1,10 @@
 import { z } from 'zod'
-import { ApplicantSchema, PartialApplicantSchema } from './applicant.schema'
-import { ApplicationSchema } from './application.schema'
+import {
+  ApplicantSchema,
+  PartialApplicantSchema,
+  type Applicant,
+} from './applicant.schema'
+import { ApplicationSchema, type Application } from './application.schema'
 import { DocumentSchema } from './document.schema'
 import { SponsorSchema } from './sponsor.schema'
 
@@ -75,7 +79,18 @@ export const DossierSchema = z.object({
   sponsors: z.array(SponsorSchema),
 })
 
-export type Dossier = z.infer<typeof DossierSchema>
+/**
+ * A dossier as the app holds it. `DossierSchema` accepts only a finished one, so
+ * its application is widened here to the draft shape the editor really produces;
+ * every strictly valid dossier is still a `Dossier`.
+ */
+export type Dossier = Omit<
+  z.infer<typeof DossierSchema>,
+  'applicant' | 'application'
+> & {
+  applicant: Applicant
+  application: Application
+}
 
 // Partial dossier for import validation (allows gradual building)
 export const PartialDossierSchema = z.object({

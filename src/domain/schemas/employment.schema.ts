@@ -4,6 +4,7 @@ import {
   CurrencySchema,
   EmploymentStatusSchema,
 } from '../types/common'
+import { DraftAmountSchema, DraftOptionalDateSchema } from './draft.schema'
 
 export const EmploymentSchema = z.object({
   employmentStatus: EmploymentStatusSchema,
@@ -62,7 +63,21 @@ export const EmploymentSchema = z.object({
   notes: z.string().optional(),
 })
 
-export type Employment = z.infer<typeof EmploymentSchema>
+/**
+ * Employment as it may stand mid-entry: an employer can be typed before a status
+ * is chosen. An unanswered status is **absent**, never a guessed default — the
+ * status decides which documents are asked for.
+ */
+export const EmploymentDraftSchema = EmploymentSchema.extend({
+  employmentStatus: EmploymentStatusSchema.optional(),
+  startDate: DraftOptionalDateSchema,
+  monthlyNetIncome: DraftAmountSchema,
+  approvedLeaveStart: DraftOptionalDateSchema,
+  approvedLeaveEnd: DraftOptionalDateSchema,
+})
+
+/** What the editor holds, so `employmentStatus` may honestly be missing. */
+export type Employment = z.infer<typeof EmploymentDraftSchema>
 
 /**
  * @deprecated Never written or read by any build.

@@ -33,6 +33,7 @@ export function TripDatesStep() {
   const { t } = useTranslation(['trip'])
   const trip = state.application?.trip
   const appointment = state.application?.appointment
+  const hasAppointment = appointment !== undefined
 
   const schema = useMemo(
     () =>
@@ -69,16 +70,24 @@ export function TripDatesStep() {
         entryDate: values.entryDate ?? '',
         exitDate: values.exitDate ?? '',
       })
-      if (values.appointmentDate) {
+      // Also written with no date: clearing it has to clear it, and a time or
+      // place typed first must not be dropped. Only a card never touched stays
+      // absent.
+      if (
+        hasAppointment ||
+        values.appointmentDate ||
+        values.appointmentTime ||
+        values.appointmentLocation
+      ) {
         updateAppointment({
-          date: values.appointmentDate,
+          date: values.appointmentDate ?? '',
           time: values.appointmentTime || undefined,
           location: values.appointmentLocation || undefined,
         })
       }
     })
     return () => sub.unsubscribe()
-  }, [watch, updateTrip, updateAppointment])
+  }, [watch, updateTrip, updateAppointment, hasAppointment])
 
   const entryDate = watch('entryDate')
   const exitDate = watch('exitDate')

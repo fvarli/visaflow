@@ -57,9 +57,7 @@ const application = (
   sponsorIds: [],
   documentIds: [],
   notes: [],
-  ...(employment
-    ? { employment: { currency: 'EUR', ...employment } as Employment }
-    : {}),
+  ...(employment ? { employment: { currency: 'EUR', ...employment } } : {}),
   ...(trip ? { trip } : {}),
 })
 

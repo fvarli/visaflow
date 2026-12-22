@@ -85,7 +85,7 @@ export function TripSummary({
           <DataListItem
             label={t('dashboard:tripSummary.financingSource')}
             value={
-              financing
+              financing?.source
                 ? td(`visa-domain:financingSource.${financing.source}`, {
                     defaultValue: financing.source,
                   })

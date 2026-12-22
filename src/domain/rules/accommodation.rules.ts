@@ -1,9 +1,28 @@
-import { parseISO, eachDayOfInterval, format } from 'date-fns'
+import {
+  parseISO,
+  eachDayOfInterval,
+  format,
+  differenceInCalendarDays,
+} from 'date-fns'
 import type {
   ValidationContext,
   ValidationFinding,
   ValidationRule,
 } from './types'
+
+/**
+ * Longer than any trip this could describe. A date field reports the year as it
+ * is being typed — `0002`, `0020`, `0202`, `2026` — so a two-thousand-year trip
+ * exists for a few keystrokes, and listing its nights froze the page.
+ */
+const LONGEST_PLAUSIBLE_DAYS = 366
+
+/** The nights of a stay, or none if the dates are unusable or mid-typing. */
+function nightsBetween(start: Date, end: Date): Date[] {
+  const days = differenceInCalendarDays(end, start)
+  if (!(days > 0 && days <= LONGEST_PLAUSIBLE_DAYS)) return []
+  return eachDayOfInterval({ start, end }).slice(0, -1)
+}
 
 /**
  * Rule 4: Accommodation must cover every night of the trip
@@ -29,10 +48,7 @@ export const accommodationCoversTrip: ValidationRule = ({
   const exitDate = parseISO(trip.exitDate)
 
   // Get all nights of the trip (we need accommodation for nights, not the exit day)
-  const tripNights = eachDayOfInterval({
-    start: entryDate,
-    end: exitDate,
-  }).slice(0, -1)
+  const tripNights = nightsBetween(entryDate, exitDate)
 
   // Check which nights are covered by reservations
   const coveredNights = new Set<string>()
@@ -44,10 +60,7 @@ export const accommodationCoversTrip: ValidationRule = ({
     const checkOut = parseISO(reservation.checkOutDate)
 
     // Each night from check-in to check-out (exclusive) is covered
-    const reservationNights = eachDayOfInterval({
-      start: checkIn,
-      end: checkOut,
-    }).slice(0, -1)
+    const reservationNights = nightsBetween(checkIn, checkOut)
     for (const night of reservationNights) {
       coveredNights.add(format(night, 'yyyy-MM-dd'))
     }

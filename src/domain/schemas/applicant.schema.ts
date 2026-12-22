@@ -5,9 +5,19 @@ import {
   MaritalStatusSchema,
 } from '../types/common'
 import {
+  DraftCountrySchema,
+  DraftDateSchema,
+  DraftOptionalCountrySchema,
+  DraftTextSchema,
+} from './draft.schema'
+import {
+  PassportDraftSchema,
   PassportSchema,
+  PreviousRefusalDraftSchema,
   PreviousRefusalSchema,
+  PreviousVisaDraftSchema,
   PreviousVisaSchema,
+  TravelHistoryEntryDraftSchema,
   TravelHistoryEntrySchema,
 } from './passport.schema'
 
@@ -40,6 +50,30 @@ export const ApplicantSchema = z.object({
    */
   previousRefusals: z.array(PreviousRefusalSchema).default([]),
   travelHistory: z.array(TravelHistoryEntrySchema).default([]),
+})
+
+/** An applicant as they may stand mid-entry. See `draft.schema.ts`. */
+export const ApplicantDraftSchema = ApplicantSchema.extend({
+  firstName: DraftTextSchema,
+  lastName: DraftTextSchema,
+  dateOfBirth: DraftDateSchema,
+  nationality: DraftCountrySchema,
+  countryOfResidence: DraftOptionalCountrySchema,
+  // Half an address is still what the user typed; format is a form concern.
+  email: z.string().optional(),
+  address: z
+    .object({
+      street: z.string().optional(),
+      city: z.string().optional(),
+      postalCode: z.string().optional(),
+      country: DraftOptionalCountrySchema,
+    })
+    .optional(),
+  passport: PassportDraftSchema.prefault({}),
+  previousPassports: z.array(PassportDraftSchema).default([]),
+  previousVisas: z.array(PreviousVisaDraftSchema).default([]),
+  previousRefusals: z.array(PreviousRefusalDraftSchema).default([]),
+  travelHistory: z.array(TravelHistoryEntryDraftSchema).default([]),
 })
 
 export type Applicant = z.infer<typeof ApplicantSchema>

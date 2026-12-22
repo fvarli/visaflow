@@ -7,6 +7,12 @@ import {
   SponsorRelationshipSchema,
   ExpenseTypeSchema,
 } from '../types/common'
+import {
+  DraftAmountSchema,
+  DraftOptionalCountrySchema,
+  DraftOptionalDateSchema,
+  DraftTextSchema,
+} from './draft.schema'
 
 export const OwnedAssetSchema = z.object({
   type: z.enum(['property', 'vehicle', 'business', 'investment', 'other']),
@@ -52,6 +58,32 @@ export const SponsorSchema = z.object({
   proofOfRelationship: z.boolean().default(false),
   documentIds: z.array(z.string()).default([]),
   notes: z.string().optional(),
+})
+
+/** A sponsor as they may stand mid-entry — created with no name at all. */
+export const SponsorDraftSchema = SponsorSchema.extend({
+  firstName: DraftTextSchema,
+  lastName: DraftTextSchema,
+  dateOfBirth: DraftOptionalDateSchema,
+  nationality: DraftOptionalCountrySchema,
+  countryOfResidence: DraftOptionalCountrySchema,
+  email: z.string().optional(),
+  monthlyIncome: DraftAmountSchema,
+  liquidAssets: DraftAmountSchema,
+  investments: z
+    .array(
+      InvestmentSchema.extend({
+        value: z
+          .number()
+          .nullable()
+          .default(0)
+          .transform((n) => n ?? 0),
+      })
+    )
+    .default([]),
+  ownedAssets: z
+    .array(OwnedAssetSchema.extend({ estimatedValue: DraftAmountSchema }))
+    .default([]),
 })
 
 export type Sponsor = z.infer<typeof SponsorSchema>

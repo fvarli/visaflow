@@ -29,6 +29,7 @@ import {
 } from '@/features/readiness/readiness-model'
 import { requiredRequirementCodes } from '@/features/readiness/requirement-readiness'
 import { useDossier } from '@/app/providers/DossierProvider'
+import { toIsoDay, usableDate } from '@/lib/calendar-date'
 
 /**
  * The Dashboard's presentation model.
@@ -83,7 +84,8 @@ export interface TripSummaryModel {
 }
 
 export interface FinancingSummaryModel {
-  source: FinancingSource
+  /** null while the user has not said who is paying. */
+  source: FinancingSource | null
   currency: string
   selfFundedAmount?: number
   sponsoredAmount?: number
@@ -286,7 +288,7 @@ export function buildDossierSnapshot(input: DashboardInput): SnapshotItem[] {
       to: '/documents',
     })
   }
-  if (application?.appointment) {
+  if (application?.appointment?.date) {
     items.push({
       id: 'appointment',
       key: 'appointmentScheduled',
@@ -333,7 +335,7 @@ export function buildTimeline(
   const items: TimelineItemModel[] = []
   if (!application) return items
 
-  const appointmentDate = application.appointment?.date ?? null
+  const appointmentDate = usableDate(application.appointment?.date)
 
   if (appointmentDate) {
     items.push({
@@ -350,12 +352,9 @@ export function buildTimeline(
       application.visaType
     )
     for (const milestone of template?.preparationMilestones ?? []) {
-      const date = subDays(
-        parseISO(appointmentDate),
-        milestone.daysBeforeAppointment
+      const date = toIsoDay(
+        subDays(parseISO(appointmentDate), milestone.daysBeforeAppointment)
       )
-        .toISOString()
-        .slice(0, 10)
       items.push({
         id: `milestone-${milestone.id}`,
         type: 'milestone',
@@ -505,7 +504,7 @@ function buildApplicationModel(
 
   const financing: FinancingSummaryModel | null = application?.financing
     ? {
-        source: application.financing.source,
+        source: application.financing.source ?? null,
         currency: application.financing.currency,
         selfFundedAmount: application.financing.selfFundedAmount,
         sponsoredAmount: application.financing.sponsoredAmount,
@@ -525,8 +524,8 @@ function buildApplicationModel(
       outstanding: readiness.outstanding,
     },
     appointment: {
-      date: application?.appointment?.date ?? null,
-      daysUntil: daysUntil(application?.appointment?.date, now),
+      date: usableDate(application?.appointment?.date),
+      daysUntil: daysUntil(usableDate(application?.appointment?.date), now),
     },
     trip: buildTripSummary(application, now),
     validation,

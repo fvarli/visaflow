@@ -13,6 +13,9 @@ function Input({ className, type, ...props }: React.ComponentProps<'input'>) {
   return (
     <input
       type={type}
+      // Without a bound, Chrome accepts six-digit years: typing past the end of
+      // the year yields a date nothing downstream can parse.
+      max={type === 'date' ? '9999-12-31' : undefined}
       data-slot="input"
       className={cn(
         'bg-card text-body h-9 w-full min-w-0 rounded-md border border-input px-3 py-1 shadow-xs',

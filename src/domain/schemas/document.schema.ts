@@ -5,6 +5,7 @@ import {
   DocumentCategorySchema,
   OwnerTypeSchema,
 } from '../types/common'
+import { DraftOptionalDateSchema } from './draft.schema'
 
 export const DocumentSchema = z.object({
   id: z.string(),
@@ -64,6 +65,14 @@ export const DocumentSchema = z.object({
    * provenance we simply do not have.
    */
   satisfiedContract: z.string().min(1).optional(),
+})
+
+/** A document whose dates may still be blank. See `draft.schema.ts`. */
+export const DocumentDraftSchema = DocumentSchema.extend({
+  requestedAt: DraftOptionalDateSchema,
+  receivedAt: DraftOptionalDateSchema,
+  issuedAt: DraftOptionalDateSchema,
+  validUntil: DraftOptionalDateSchema,
 })
 
 export type Document = z.infer<typeof DocumentSchema>

@@ -5,10 +5,16 @@ import {
   SUPPORTED_SCHEMA_VERSIONS,
   isSupportedSchemaVersion,
 } from '@/domain/schemas/dossier.schema'
-import { ApplicantSchema } from '@/domain/schemas/applicant.schema'
-import { ApplicationSchema } from '@/domain/schemas/application.schema'
-import { DocumentSchema } from '@/domain/schemas/document.schema'
-import { SponsorSchema } from '@/domain/schemas/sponsor.schema'
+import {
+  ApplicantDraftSchema,
+  ApplicantSchema,
+} from '@/domain/schemas/applicant.schema'
+import { ApplicationDraftSchema } from '@/domain/schemas/application.schema'
+import {
+  DocumentDraftSchema,
+  DocumentSchema,
+} from '@/domain/schemas/document.schema'
+import { SponsorDraftSchema } from '@/domain/schemas/sponsor.schema'
 import type { Dossier } from '@/domain/schemas/dossier.schema'
 import type { Applicant } from '@/domain/schemas/applicant.schema'
 import type { Application } from '@/domain/schemas/application.schema'
@@ -76,6 +82,77 @@ function zodErrorsToImportErrors(error: z.ZodError): ImportError[] {
   }))
 }
 
+/** Optional parts of an application that can be left out on their own. */
+const DROPPABLE_SECTIONS = new Set<PropertyKey>([
+  'appointment',
+  'trip',
+  'employment',
+  'employerDetails',
+  'financing',
+])
+
+/**
+ * The smallest thing that can be left out to get past an issue: the list entry
+ * it is in, else the optional section it is in, else nothing smaller than the
+ * whole.
+ */
+function droppableUnit(path: PropertyKey[]): PropertyKey[] | null {
+  const index = path.findIndex((key) => typeof key === 'number')
+  if (index > 0) return path.slice(0, index + 1)
+  if (path[0] !== undefined && DROPPABLE_SECTIONS.has(path[0])) return [path[0]]
+  return null
+}
+
+/**
+ * Parse, and if one entry is unreadable, lose that entry and not the rest.
+ *
+ * A single malformed visa row used to cost the applicant their name, passport
+ * and travel history. Everything left out is still counted and reported.
+ */
+function parseSalvaging<T>(
+  schema: z.ZodType<T>,
+  value: unknown
+): { data?: T; omitted: number; errors: ImportError[] } {
+  const first = schema.safeParse(value)
+  if (first.success) return { data: first.data, omitted: 0, errors: [] }
+
+  const errors = zodErrorsToImportErrors(first.error)
+  const units = new Map<string, PropertyKey[]>()
+  for (const issue of first.error.issues) {
+    const unit = droppableUnit(issue.path)
+    if (!unit) return { omitted: 1, errors }
+    units.set(unit.join('.'), unit)
+  }
+
+  const salvaged = structuredClone(value)
+  for (const unit of units.values()) {
+    let parent = salvaged as Record<PropertyKey, unknown>
+    for (const key of unit.slice(0, -1)) {
+      parent = parent[key] as Record<PropertyKey, unknown>
+    }
+    // Blanked rather than removed, so the other indices stay valid. JSON has no
+    // `undefined`, so nothing the file really holds can be mistaken for it.
+    parent[unit[unit.length - 1]!] = undefined
+  }
+  removeBlanked(salvaged)
+
+  const second = schema.safeParse(salvaged)
+  return second.success
+    ? { data: second.data, omitted: units.size, errors }
+    : { omitted: 1, errors }
+}
+
+function removeBlanked(value: unknown): void {
+  if (typeof value !== 'object' || value === null) return
+  for (const [key, child] of Object.entries(value)) {
+    if (Array.isArray(child)) {
+      ;(value as Record<string, unknown>)[key] = child.filter(
+        (item) => item !== undefined
+      )
+    } else removeBlanked(child)
+  }
+}
+
 /**
  * Import a complete dossier from JSON
  */
@@ -135,43 +212,30 @@ export function importPartial(
     }
   }
 
-  // Try to parse applicant
-  if ('applicant' in data) {
-    const applicantResult = ApplicantSchema.safeParse(data.applicant)
-    if (applicantResult.success) {
-      result.applicant = applicantResult.data
-    } else {
-      omitted += 1
-      errors.push(
-        ...zodErrorsToImportErrors(applicantResult.error).map((e) => ({
-          ...e,
-          path: `applicant.${e.path}`,
-        }))
-      )
-    }
+  // Draft schemas throughout: a file is judged on whether it can be *read*, not
+  // on whether the dossier in it is finished. Completeness is the validation
+  // engine's job, and it says so in the UI instead of discarding the work.
+  const read = <T>(key: string, schema: z.ZodType<T>): T | undefined => {
+    if (!(key in data) || data[key] === null) return undefined
+    const parsed = parseSalvaging(schema, data[key])
+    omitted += parsed.omitted
+    errors.push(
+      ...parsed.errors.map((e) => ({ ...e, path: `${key}.${e.path}` }))
+    )
+    return parsed.data
   }
 
-  // Try to parse application
-  if ('application' in data) {
-    const applicationResult = ApplicationSchema.safeParse(data.application)
-    if (applicationResult.success) {
-      result.application = applicationResult.data
-    } else {
-      omitted += 1
-      errors.push(
-        ...zodErrorsToImportErrors(applicationResult.error).map((e) => ({
-          ...e,
-          path: `application.${e.path}`,
-        }))
-      )
-    }
-  }
+  const applicant = read('applicant', ApplicantDraftSchema)
+  if (applicant) result.applicant = applicant
+
+  const application = read('application', ApplicationDraftSchema)
+  if (application) result.application = application
 
   // Try to parse documents
   if ('documents' in data && Array.isArray(data.documents)) {
     const documents: Document[] = []
     data.documents.forEach((doc, index) => {
-      const docResult = DocumentSchema.safeParse(doc)
+      const docResult = DocumentDraftSchema.safeParse(doc)
       if (docResult.success) {
         documents.push(docResult.data)
       } else {
@@ -200,7 +264,7 @@ export function importPartial(
   if ('sponsors' in data && Array.isArray(data.sponsors)) {
     const sponsors: Sponsor[] = []
     data.sponsors.forEach((sponsor, index) => {
-      const sponsorResult = SponsorSchema.safeParse(sponsor)
+      const sponsorResult = SponsorDraftSchema.safeParse(sponsor)
       if (sponsorResult.success) {
         sponsors.push(sponsorResult.data)
       } else {

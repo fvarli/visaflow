@@ -62,7 +62,7 @@ const application = (
       }
     : {}),
   ...(opts.employment
-    ? { employment: { currency: 'EUR', ...opts.employment } as Employment }
+    ? { employment: { currency: 'EUR', ...opts.employment } }
     : {}),
   ...(opts.source
     ? { financing: { source: opts.source, currency: 'EUR' } }

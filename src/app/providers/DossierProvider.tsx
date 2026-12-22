@@ -18,6 +18,13 @@ import type {
   Financing,
   Appointment,
 } from '@/domain/schemas/application.schema'
+import {
+  completeApplicant,
+  completeAppointment,
+  completeEmployment,
+  completeFinancing,
+  completeTrip,
+} from '@/domain/schemas/section-defaults'
 import { createApplicantId, createApplicationId } from '@/domain/types/common'
 
 /**
@@ -88,24 +95,7 @@ const initialState: DossierState = {
 
 // Helper to create empty applicant
 function createEmptyApplicant(): Applicant {
-  return {
-    id: createApplicantId(),
-    firstName: '',
-    lastName: '',
-    dateOfBirth: '',
-    nationality: '',
-    passport: {
-      number: '',
-      issueDate: '',
-      expiryDate: '',
-      issuingCountry: '',
-      passportType: 'ordinary',
-    },
-    previousPassports: [],
-    previousVisas: [],
-    previousRefusals: [],
-    travelHistory: [],
-  }
+  return completeApplicant({ id: createApplicantId() })
 }
 
 // Helper to create empty application
@@ -124,7 +114,7 @@ function createEmptyApplication(applicantId: string): Application {
 }
 
 // Reducer
-function dossierReducer(
+export function dossierReducer(
   state: DossierState,
   action: DossierAction
 ): DossierState {
@@ -181,9 +171,10 @@ function dossierReducer(
         ...state,
         application: {
           ...state.application,
-          trip: state.application.trip
-            ? { ...state.application.trip, ...action.payload }
-            : (action.payload as Trip),
+          trip: completeTrip({
+            ...state.application.trip,
+            ...action.payload,
+          }),
         },
       }
     }
@@ -194,9 +185,10 @@ function dossierReducer(
         ...state,
         application: {
           ...state.application,
-          employment: state.application.employment
-            ? { ...state.application.employment, ...action.payload }
-            : (action.payload as Employment),
+          employment: completeEmployment({
+            ...state.application.employment,
+            ...action.payload,
+          }),
         },
       }
     }
@@ -207,9 +199,10 @@ function dossierReducer(
         ...state,
         application: {
           ...state.application,
-          financing: state.application.financing
-            ? { ...state.application.financing, ...action.payload }
-            : (action.payload as Financing),
+          financing: completeFinancing({
+            ...state.application.financing,
+            ...action.payload,
+          }),
         },
       }
     }
@@ -220,9 +213,10 @@ function dossierReducer(
         ...state,
         application: {
           ...state.application,
-          appointment: state.application.appointment
-            ? { ...state.application.appointment, ...action.payload }
-            : (action.payload as Appointment),
+          appointment: completeAppointment({
+            ...state.application.appointment,
+            ...action.payload,
+          }),
         },
       }
     }

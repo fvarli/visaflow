@@ -1995,7 +1995,9 @@ const DEMO_EMPLOYMENT_MODEL = buildEmploymentModel({
 function Employment() {
   const { t } = useTranslation(['playground', 'employment', 'visa-domain'])
   const m = DEMO_EMPLOYMENT_MODEL
-  const [status, setStatus] = useState(DEMO_EMPLOYMENT.employmentStatus)
+  const [status, setStatus] = useState(
+    DEMO_EMPLOYMENT.employmentStatus ?? ('' as const)
+  )
 
   return (
     <Block

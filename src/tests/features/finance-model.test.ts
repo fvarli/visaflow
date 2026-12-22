@@ -53,10 +53,8 @@ const application = (
   sponsorIds: [],
   documentIds: [],
   notes: [],
-  financing: { currency: 'EUR', ...financing } as Financing,
-  ...(employment
-    ? { employment: { currency: 'EUR', ...employment } as Employment }
-    : {}),
+  financing: { currency: 'EUR', ...financing },
+  ...(employment ? { employment: { currency: 'EUR', ...employment } } : {}),
 })
 
 const build = (

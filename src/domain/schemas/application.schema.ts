@@ -6,8 +6,18 @@ import {
   FinancingSourceSchema,
   CurrencySchema,
 } from '../types/common'
-import { TripSchema } from './trip.schema'
-import { EmploymentSchema, EmployerDetailsSchema } from './employment.schema'
+import {
+  DraftAmountSchema,
+  DraftCountrySchema,
+  DraftDateSchema,
+  DraftOptionalDateSchema,
+} from './draft.schema'
+import { TripDraftSchema, TripSchema } from './trip.schema'
+import {
+  EmploymentDraftSchema,
+  EmploymentSchema,
+  EmployerDetailsSchema,
+} from './employment.schema'
 
 export const AppointmentSchema = z.object({
   date: DateStringSchema,
@@ -16,6 +26,11 @@ export const AppointmentSchema = z.object({
   type: z.enum(['vfs', 'embassy', 'consulate', 'visa_center']).optional(),
   confirmationNumber: z.string().optional(),
   notes: z.string().optional(),
+})
+
+/** An appointment whose date is not booked yet. See `draft.schema.ts`. */
+export const AppointmentDraftSchema = AppointmentSchema.extend({
+  date: DraftDateSchema,
 })
 
 export type Appointment = z.infer<typeof AppointmentSchema>
@@ -31,7 +46,20 @@ export const FinancingSchema = z.object({
   notes: z.string().optional(),
 })
 
-export type Financing = z.infer<typeof FinancingSchema>
+/**
+ * Financing as it may stand mid-entry. Who is paying is **absent** until the
+ * user says so: inventing a source would add or remove sponsor documents.
+ */
+export const FinancingDraftSchema = FinancingSchema.extend({
+  source: FinancingSourceSchema.optional(),
+  selfFundedAmount: DraftAmountSchema,
+  sponsoredAmount: DraftAmountSchema,
+  accountBalance: DraftAmountSchema,
+  statementDate: DraftOptionalDateSchema,
+})
+
+/** What the editor holds, so `source` may honestly be missing. */
+export type Financing = z.infer<typeof FinancingDraftSchema>
 
 export const ApplicationNoteSchema = z.object({
   id: z.string(),
@@ -74,4 +102,13 @@ export const ApplicationSchema = z.object({
   notes: z.array(ApplicationNoteSchema).default([]),
 })
 
-export type Application = z.infer<typeof ApplicationSchema>
+/** An application as it may stand mid-entry. See `draft.schema.ts`. */
+export const ApplicationDraftSchema = ApplicationSchema.extend({
+  destinationCountry: DraftCountrySchema,
+  appointment: AppointmentDraftSchema.optional(),
+  trip: TripDraftSchema.optional(),
+  employment: EmploymentDraftSchema.optional(),
+  financing: FinancingDraftSchema.optional(),
+})
+
+export type Application = z.infer<typeof ApplicationDraftSchema>

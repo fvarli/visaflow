@@ -17,6 +17,7 @@ import type { Document } from '@/domain/schemas/document.schema'
 import type { Sponsor } from '@/domain/schemas/sponsor.schema'
 import type { Insurance, RouteStop } from '@/domain/schemas/trip.schema'
 import type { ValidationFinding } from '@/domain/rules/types'
+import { usableDate } from '@/lib/calendar-date'
 
 /**
  * Pure presentation adapter for the Trip planner.
@@ -101,11 +102,12 @@ export function buildTripModel(input: TripModelInput, now: Date): TripModel {
   const { applicant, application, documents, sponsors } = input
   const trip = application?.trip ?? null
 
-  const entryDate = trip?.entryDate ?? null
-  const exitDate = trip?.exitDate ?? null
+  const entryDate = usableDate(trip?.entryDate)
+  const exitDate = usableDate(trip?.exitDate)
   const totalNights = tripNights(entryDate, exitDate)
+  const appointmentDate = usableDate(application?.appointment?.date)
 
-  const mainDestinationCountry = trip?.mainDestinationCountry ?? null
+  const mainDestinationCountry = trip?.mainDestinationCountry || null
   const stops = trip?.route ?? []
   const maxNights = maxStopNights(stops)
   const route: RouteStopView[] = stops.map((stop) => {
@@ -160,8 +162,8 @@ export function buildTripModel(input: TripModelInput, now: Date): TripModel {
       entryDate,
       exitDate,
       totalNights,
-      appointmentDate: application?.appointment?.date ?? null,
-      appointmentDaysUntil: daysUntil(application?.appointment?.date, now),
+      appointmentDate,
+      appointmentDaysUntil: daysUntil(appointmentDate, now),
     },
     route,
     totalRouteNights,

@@ -1,4 +1,4 @@
-import { differenceInCalendarDays, format, parseISO, subDays } from 'date-fns'
+import { differenceInCalendarDays, parseISO, subDays } from 'date-fns'
 import { applicableRequirements } from '@/features/documents/template-sync'
 import { countsTowardReadiness } from '@/features/documents/document-semantics'
 import type { Application } from '@/domain/schemas/application.schema'
@@ -11,6 +11,7 @@ import {
   SPONSOR_EVIDENCE_LEAD_DAYS,
   type TaskDomain,
 } from './timeline-policy'
+import { toIsoDay, usableDate } from '@/lib/calendar-date'
 
 /**
  * The preparation plan — recommended tasks derived from current dossier state and
@@ -85,10 +86,6 @@ export interface TasksInput {
 }
 
 const READY_DOC_STATUSES = new Set(['ready', 'received', 'not_applicable'])
-
-function isoDate(d: Date): string {
-  return format(d, 'yyyy-MM-dd')
-}
 
 /** Status of a doc-backed task, from the applicable related documents' states. */
 function docStatusFor(
@@ -188,8 +185,8 @@ function relativePhase(leadDays: number): TaskBand {
 
 export function deriveTasks(input: TasksInput, now: Date): PreparationTask[] {
   const { application, context, documents, template, findings } = input
-  const appointmentIso = application?.appointment?.date ?? null
-  const tripEntryIso = application?.trip?.entryDate ?? null
+  const appointmentIso = usableDate(application?.appointment?.date)
+  const tripEntryIso = usableDate(application?.trip?.entryDate)
   const applicableCodes = new Set(
     template ? applicableRequirements(template, context).map((r) => r.code) : []
   )
@@ -206,7 +203,9 @@ export function deriveTasks(input: TasksInput, now: Date): PreparationTask[] {
   }
 
   const targetFor = (leadDays: number): string | null =>
-    appointmentIso ? isoDate(subDays(parseISO(appointmentIso), leadDays)) : null
+    appointmentIso
+      ? toIsoDay(subDays(parseISO(appointmentIso), leadDays))
+      : null
 
   const tasks: PreparationTask[] = []
 
@@ -234,7 +233,7 @@ export function deriveTasks(input: TasksInput, now: Date): PreparationTask[] {
   // Derived pre-travel task: organise the dossier a few days before departure.
   // Only when a trip exists; a VisaFlow default of 3 days before travel.
   if (tripEntryIso) {
-    const targetDate = isoDate(subDays(parseISO(tripEntryIso), 3))
+    const targetDate = toIsoDay(subDays(parseISO(tripEntryIso), 3))
     const status = reviewStatus(documents, errorCount, template, context)
     const band = appointmentIso
       ? classifyBand(targetDate, status, now, appointmentIso, tripEntryIso)

@@ -30,6 +30,7 @@ import {
 } from './timeline-tasks'
 import { buildKeyDates, type KeyDateEvent } from './timeline-dates'
 import { buildFreshness, type FreshnessView } from './document-freshness'
+import { usableDate } from '@/lib/calendar-date'
 
 /**
  * The Timeline workspace presentation model — an actionable preparation plan.
@@ -158,7 +159,7 @@ export function buildTimelineModel(
     application,
   })
   const hasData = application !== null
-  const appointmentDate = application?.appointment?.date ?? null
+  const appointmentDate = usableDate(application?.appointment?.date)
 
   const template = resolveVisaTemplate(
     application?.destinationCountry,
@@ -215,7 +216,7 @@ export function buildTimelineModel(
     hasTrip: Boolean(application?.trip),
     appointmentDate,
     appointmentDaysUntil: daysUntil(appointmentDate, now),
-    tripDaysUntil: daysUntil(application?.trip?.entryDate ?? null, now),
+    tripDaysUntil: daysUntil(usableDate(application?.trip?.entryDate), now),
     phase: deriveReadinessState(
       readiness,
       documents,

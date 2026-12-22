@@ -17,6 +17,9 @@ import { importDossier } from '@/features/import-export/services/import.service'
 import exampleJson from '@/data/examples/example-dossier.json'
 import type { Dossier } from '@/domain/schemas/dossier.schema'
 
+import { LEGACY_BROKEN, UNFINISHED } from '@/tests/fixtures/unfinished-dossiers'
+import { completePayload } from '@/domain/schemas/section-defaults'
+
 import WelcomePage from '@/pages/WelcomePage'
 import DashboardPage from '@/pages/DashboardPage'
 import ApplicantPage from '@/pages/ApplicantPage'
@@ -77,7 +80,11 @@ function Seed({
   return <>{children}</>
 }
 
-function renderRoute(Page: () => React.JSX.Element, entry: string) {
+function renderRoute(
+  Page: () => React.JSX.Element,
+  entry: string,
+  data: Dossier = SEED
+) {
   return render(
     <LocaleProvider>
       <ThemeProvider>
@@ -85,7 +92,7 @@ function renderRoute(Page: () => React.JSX.Element, entry: string) {
           <WorkspaceProvider untitledLabel="Untitled">
             <TooltipProvider>
               <MemoryRouter initialEntries={[entry]}>
-                <Seed data={SEED}>
+                <Seed data={data}>
                   <Page />
                 </Seed>
               </MemoryRouter>
@@ -138,4 +145,25 @@ describe.each(SUPPORTED_LOCALES)('route smoke pass — "%s"', (locale) => {
       expect(match?.[0] ?? null).toBeNull()
     }
   )
+})
+
+/**
+ * Every state a user can stop in, on every page. The example dossier is
+ * complete, so the pass above could not see that a trip begun with one date took
+ * the Trip page down.
+ */
+describe.each([
+  ...Object.entries(UNFINISHED),
+  ['a repaired 1.1.0 record', completePayload(LEGACY_BROKEN)] as const,
+])('unfinished dossier — %s', (_state, payload) => {
+  it('renders on every route', () => {
+    for (const [name, Page, entry] of ROUTES) {
+      const view = renderRoute(Page, entry, { ...SEED, ...payload } as Dossier)
+      expect(screen.getAllByRole('heading', { level: 1 }), name).toHaveLength(1)
+      const text = document.body.textContent ?? ''
+      expect(RAW_KEY.exec(text)?.[0] ?? null, name).toBeNull()
+      expect(text, name).not.toMatch(/undefined|NaN|Invalid Date/)
+      view.unmount()
+    }
+  })
 })

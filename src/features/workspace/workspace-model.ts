@@ -117,7 +117,7 @@ export function hasMeaningfulContent(payload: DossierPayload): boolean {
   const applicant = payload.applicant
   if (applicant) {
     const named = Boolean(
-      applicant.firstName?.trim() ?? applicant.lastName?.trim()
+      applicant.firstName?.trim() || applicant.lastName?.trim()
     )
     if (named) return true
     if (applicant.dateOfBirth || applicant.nationality) return true

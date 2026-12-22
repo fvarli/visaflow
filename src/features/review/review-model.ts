@@ -39,6 +39,7 @@ import {
 } from './review-summary'
 import { buildPrintPackage, type PrintPackage } from './review-print'
 import { buildItinerary, type Itinerary } from './review-itinerary'
+import { usableDate } from '@/lib/calendar-date'
 
 /**
  * The Final Review workspace model — the last look before the appointment.
@@ -117,7 +118,7 @@ export function buildFinalReviewModel(
     application?.destinationCountry,
     application?.visaType
   )
-  const appointmentDate = application?.appointment?.date ?? null
+  const appointmentDate = usableDate(application?.appointment?.date)
 
   // Reused wholesale — same input, same output as the Validation Center.
   const validation = buildValidationModel(input)

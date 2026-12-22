@@ -2,6 +2,7 @@ import {
   STORAGE_FORMAT_VERSION,
   type SavedDossierRecord,
 } from '@/features/workspace/saved-dossier'
+import { completePayload } from '@/domain/schemas/section-defaults'
 
 /**
  * Migration of locally stored records.
@@ -56,6 +57,18 @@ function looksLikeRecord(value: unknown): value is SavedDossierRecord {
 }
 
 /**
+ * Fill in what an earlier build failed to write.
+ *
+ * Not a migration step, because no format changed: v2 records written by 1.1.0
+ * can hold a trip with no lists in it, which crashed the page that opened it. A
+ * merge of missing defaults, never a parse, so nothing recorded is dropped and
+ * keys from a newer build pass through untouched.
+ */
+function withCompletePayload(record: SavedDossierRecord): SavedDossierRecord {
+  return { ...record, payload: completePayload(record.payload) }
+}
+
+/**
  * Bring a stored record up to the current format, or explain why it cannot be.
  *
  * A record from a *newer* build is reported separately from a merely unknown one:
@@ -66,7 +79,7 @@ export function migrateRecord(stored: unknown): MigrationResult {
   if (!looksLikeRecord(stored)) return { ok: false, reason: 'malformed' }
 
   if (stored.storageVersion === STORAGE_FORMAT_VERSION) {
-    return { ok: true, record: stored, migrated: false }
+    return { ok: true, record: withCompletePayload(stored), migrated: false }
   }
 
   if (stored.storageVersion > STORAGE_FORMAT_VERSION) {
@@ -85,6 +98,6 @@ export function migrateRecord(stored: unknown): MigrationResult {
   }
 
   return record.storageVersion === STORAGE_FORMAT_VERSION
-    ? { ok: true, record, migrated: true }
+    ? { ok: true, record: withCompletePayload(record), migrated: true }
     : { ok: false, reason: 'unknown-version' }
 }
